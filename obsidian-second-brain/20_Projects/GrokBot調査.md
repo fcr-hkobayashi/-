@@ -171,6 +171,7 @@ deadline: 2026-10-23
 | 2026-10-17 | 本番の会社アカウントは接続せず、会社名義の検証専用アカウントで試す方針にした | クラウドPCを全Botで共有するので権限を分けられない。統制機能は Enterprise 限定。他社で誤投稿事故の事例がある |
 
 ## 🔗 関連ノート
+- 上司向けスライド（5枚）: [Grok Bot 業務自動化のご提案（2026-10-17）](https://docs.google.com/presentation/d/1hNsvgNTlBEyUcmRDNLX_XAlAF_AZBVBjiA1Ujt8D9dc/edit)
 - [[GrokBot机上調査レポート_2026-10-17]]
 - [[マキカエシAI広告_撮影リスト_A-01〜C-03]]
 - [[マキカエシ動画編集キット]]
