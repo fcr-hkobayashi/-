@@ -40,6 +40,7 @@ status: active
 | J01 通勤 | [13557049](https://crowdworks.jp/public/jobs/13557049) | 2026-10-24 |
 | J02 寝かしつけ後の部屋 | [13557050](https://crowdworks.jp/public/jobs/13557050) | 2026-10-24 |
 | J03 夜勤明け | [13557052](https://crowdworks.jp/public/jobs/13557052) | 2026-10-24 |
+| J04 地方の風景 | [13557053](https://crowdworks.jp/public/jobs/13557053) | 2026-10-24 |
 
 ---
 
