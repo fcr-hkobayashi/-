@@ -38,6 +38,7 @@ status: active
 | No. | 募集ID | 掲載日 |
 |---|---|---|
 | J01 通勤 | [13557049](https://crowdworks.jp/public/jobs/13557049) | 2026-10-24 |
+| J02 寝かしつけ後の部屋 | [13557050](https://crowdworks.jp/public/jobs/13557050) | 2026-10-24 |
 
 ---
 
