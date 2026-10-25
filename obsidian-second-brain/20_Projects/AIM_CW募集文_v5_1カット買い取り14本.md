@@ -1005,9 +1005,9 @@ J15-17 誰もいない駅のホーム（駅名が読めない角度で）
 J15-18 築年数の古い部屋（古いキッチン・壁のシミ・きしむドアなど、生活感のある古さ）
 
 ■ 参考動画（当社とは関係のない投稿です。雰囲気・寄り方・暗さの参考にしてください）
-・https://www.tiktok.com/@it_olgiri/video/7409620198090624264
-・https://www.tiktok.com/@amigoqgi02l/video/7461577590906670354
-・https://www.tiktok.com/@plliaankhyb/video/7585869515741973780
+・https://www.tiktok.com/@it_olgiri/video/7477540970897132818
+・https://www.tiktok.com/@it_olgiri/video/7448618326789606664
+・https://www.tiktok.com/@it_olgiri/video/7461205067010411784
 
 ■ 報酬（1カット250円・承認したカットだけ）
 10カット＝2,500円／20カット＝5,000円／40カット＝10,000円／80カット＝20,000円（月の上限）
