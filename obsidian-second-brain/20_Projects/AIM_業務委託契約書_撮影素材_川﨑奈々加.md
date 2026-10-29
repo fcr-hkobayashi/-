@@ -13,6 +13,7 @@ status: active
 契約者：川﨑奈々加さん（[応募スレッド](https://crowdworks.jp/proposals/310390310)／面談 2026-10-27・チャットワークのコンタクト申請済み）
 契約の場所：チャットワーク（クラウドワークス上では契約しない）
 関連：[[AIM_面談台本_夜勤明け_川﨑奈々加]]
+Googleドキュメント版：[撮影素材制作 業務委託契約書（川﨑奈々加さん）](https://docs.google.com/document/d/1c1d7Jx8H4o2oYlU6y3CX5Pg9K9bbjfkWGgn17etMWBo/edit)
 
 【　】の部分は、送る前に埋めてください。
 
