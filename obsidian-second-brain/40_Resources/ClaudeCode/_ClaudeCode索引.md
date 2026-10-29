@@ -6,12 +6,21 @@ type: resource
 
 # Claude Code セッション索引
 
-取り込み 119 件（新規 2 / 既存 117 / 本文なし 0）。最終更新 2026-10-28
+取り込み 126 件（新規 8 / 既存 118 / 本文なし 0）。最終更新 2026-10-29
 
+- 2026-10-29 [[2026-10-29-今このクロードにつながっている枚ドライブってどれ？|今このクロードにつながっている枚ドライブってどれ？]]
+- 2026-10-29 [[2026-10-29-今このクロードにつながっている枚ドライブってどれ？|今このクロードにつながっている枚ドライブってどれ？]]
+- 2026-10-29 [[2026-10-29-ここで限界営業マンの動画編集をします|ここで限界営業マンの動画編集をします]]
+- 2026-10-29 [[2026-10-29-Task_(from_the_session_that_started_this_one)_Background_(f|Task (from the session that started this one): Background (f]]
+- 2026-10-29 [[2026-10-29-CapCutのテストをして|CapCutのテストをして]]
+- 2026-10-29 [[2026-10-29-@Usershayato.kobayashiDownloadsLINEカンタさん_マーケ.txt_このラ|@"/Users/hayato.kobayashi/Downloads/[LINE]カンタさん マーケ.txt" このラ]]
+- 2026-10-29 [[2026-10-29-pasted_content_id=6a2a_Claude×動画編集で縦型動画広告を量産する最適解（2026|<pasted_content id="6a2a"> # Claude×動画編集で縦型動画広告を量産する最適解（2026]]
+- 2026-10-28 [[2026-10-28-scheduled-task_name=cw-interview-daily-check_file=Users|<scheduled-task name="cw-interview-daily-check" file="/Users]]
 - 2026-10-27 [[2026-10-27-上記の３アカウント動画を全て参考にして_このスプレットシートのブレスト最適解のなかの越谷の限界元営業で必要な素材を50個|上記の３アカウント動画を全て参考にして このスプレットシートのブレスト最適解のなかの越谷の限界元営業で必要な素材を50個]]
 - 2026-10-27 [[2026-10-27-This_session_is_being_continued_from_a_previous_conversation|This session is being continued from a previous conversation]]
 - 2026-10-27 [[2026-10-27-This_session_is_being_continued_from_a_previous_conversation|This session is being continued from a previous conversation]]
 - 2026-10-27 [[2026-10-27-scheduled-task_name=cw-interview-daily-check_file=Users|<scheduled-task name="cw-interview-daily-check" file="/Users]]
+- 2026-10-27 [[2026-10-27-artifact-content-authored-by-others_The_summarized_conver|<artifact-content-authored-by-others/> The summarized conver]]
 - 2026-10-26 [[2026-10-26-あなたは_~second-brain-repovideo-ad-studio（縦型動画広告をAIで編集する作業場）の|あなたは ~/second-brain-repo/video-ad-studio（縦型動画広告をAIで編集する作業場）の]]
 - 2026-10-26 [[2026-10-26-scheduled-task_name=cw-interview-daily-check_file=Users|<scheduled-task name="cw-interview-daily-check" file="/Users]]
 - 2026-10-26 [[2026-10-26-pasted_content_id=2b55_クラウドワークスしゅんじろーさんの面談報告です|<pasted_content id="2b55"> クラウドワークスしゅんじろーさんの面談報告です]]
@@ -33,7 +42,6 @@ type: resource
 - 2026-10-24 [[2026-10-24-This_session_is_being_continued_from_a_previous_conversation|This session is being continued from a previous conversation]]
 - 2026-10-24 [[2026-10-24-scheduled-task_name=cw-interview-daily-check_file=Users|<scheduled-task name="cw-interview-daily-check" file="/Users]]
 - 2026-10-24 [[2026-10-24-pasted_content_id=7dd1_@小林隼人_ここに巻き替えしAIに関する、シートとかドキュメントと|<pasted_content id="7dd1"> @小林隼人 ここに巻き替えしAIに関する、シートとかドキュメントと]]
-- 2026-10-23 [[2026-10-23-毎日今日行った業務を日報で報告します|毎日今日行った業務を日報で報告します]]
 - 2026-10-23 [[2026-10-23-日本語で作業・報告してください|日本語で作業・報告してください]]
 - 2026-10-23 [[2026-10-23-日本語で作業・報告してください|日本語で作業・報告してください]]
 - 2026-10-23 [[2026-10-23-日本語で作業・報告してください|日本語で作業・報告してください]]
@@ -44,7 +52,6 @@ type: resource
 - 2026-10-23 [[2026-10-23-まずブリーフ_`privatetmpclaude-501-Users-hayato-kobayashi-seco|まずブリーフ `/private/tmp/claude-501/-Users-hayato-kobayashi-seco]]
 - 2026-10-23 [[2026-10-23-まずブリーフ_`privatetmpclaude-501-Users-hayato-kobayashi-seco|まずブリーフ `/private/tmp/claude-501/-Users-hayato-kobayashi-seco]]
 - 2026-10-23 [[2026-10-23-まずブリーフ_`privatetmpclaude-501-Users-hayato-kobayashi-seco|まずブリーフ `/private/tmp/claude-501/-Users-hayato-kobayashi-seco]]
-- 2026-10-23 [[2026-10-23-これらの参考動画をマキカエシAIにおける副業訴求で似たようなものをイメージするとしたらどんな案があるか知りたいです|これらの参考動画をマキカエシAIにおける副業訴求で似たようなものをイメージするとしたらどんな案があるか知りたいです]]
 - 2026-10-23 [[2026-10-23-この中身がマキカエシAIの商品になるので記憶してください|この中身がマキカエシAIの商品になるので記憶してください]]
 - 2026-10-23 [[2026-10-23-SNS動画のUGC動画作成において動画の手元動画や、顔出し動画などの「素材集め」を行なっています|SNS動画のUGC動画作成において動画の手元動画や、顔出し動画などの「素材集め」を行なっています]]
 - 2026-10-23 [[2026-10-23-@Usershayato.kobayashisecond-brain-repoobsidian-second-|@"/Users/hayato.kobayashi/second-brain-repo/obsidian-second-]]
