@@ -523,6 +523,24 @@ def build(p: ad.Project, spec: dict, work: Path) -> list[dict]:
     return segs
 
 
+REF_CSS = """
+.cap, .cap.split { top: 1180px !important; left: 0 !important; right: 0 !important; justify-content: center !important; }
+.cap .blk { width: 100% !important; flex-direction: row !important; flex-wrap: wrap !important; justify-content: center !important;
+  align-items: center !important; column-gap: .45em; background: rgba(55,55,55,.74); padding: 14px 36px !important;
+  font-size: 46px !important; font-weight: 600 !important; letter-spacing: .03em; color: #fff !important; transform: none !important;
+  text-shadow: none !important; line-height: 1.3 !important; }
+.cap .blk .ln { align-self: auto !important; }
+.cap .blk .y, .cap .blk .big, .cap .blk .r { color: #FF5FA2 !important; font-weight: 900 !important; font-size: 1em !important;
+  transform: none !important; display: inline !important; line-height: 1.3 !important; }
+.cap .blk .g { color: #2BEA62 !important; font-weight: 900 !important; }
+.tate, .quote, .hookv { writing-mode: horizontal-tb !important; position: absolute !important; left: 0 !important; right: 0 !important;
+  top: 1180px !important; text-align: center; font-size: 46px !important; background: rgba(55,55,55,.74); color: #fff !important; }
+.ctabox { top: 1340px !important; }
+.arrows { top: 1520px !important; }
+.refnote { position: absolute; left: 22px; top: 26px; width: 560px; font-size: 15px; line-height: 1.35; color: rgba(255,255,255,.82);
+  text-shadow: 0 0 3px rgba(0,0,0,.6); }
+"""
+
 BADGE_CSS = """
 .title { position: absolute; right: 40px; top: 150px; background: rgba(28,28,28,.78); color: #fff;
   font-size: 38px; font-weight: 700; padding: 10px 20px; letter-spacing: .02em; }
@@ -614,6 +632,14 @@ def apply_inserts(p: ad.Project, spec: dict, segs: list[dict], base: Path, work:
     return out
 
 
+def ftele_items(s: dict) -> list[dict]:
+    """区間の ftele。参考動画寄せ(look_ref)の版では、質問箱以外（縦書きなど）は使わない。"""
+    items = s.get("ftele") or []
+    if SPEC.get("look_ref"):
+        items = [{**it, "hide_telop": False} for it in items if it.get("kind") == "qbox"]
+    return items
+
+
 def qrich(line: str) -> str:
     """質問箱の本文：#語# を赤字に。"""
     parts = line.split("#")
@@ -684,7 +710,7 @@ def compose(p: ad.Project, segs: list[dict], total: float, base: Path, audio: Pa
                 js.append(f'tl.fromTo("#{eid}_{m}",{{scale:0.6,opacity:0,y:-18}},{{scale:1,opacity:1,y:0,duration:0.24,'
                           f'ease:"back.out(2.2)"}},{t0:.3f});')
     for s in segs:  # 参考動画風の自由テロップ。ftele: [{t, kind(vw 白縦書き明朝/vr 赤縦書き/hb 青斜体/hw 白横書き明朝), at, to, side(r/l), top, size, x}]（at/to は区間の頭からの秒）
-        for m, it in enumerate(s.get("ftele") or []):
+        for m, it in enumerate(ftele_items(s)):
             t0, t1 = s["at"] + it.get("at", 0.0), s["at"] + min(it.get("to", s["len"]), s["len"])
             eid = f"ft{s['i']}_{m}"
             if it.get("kind") == "qbox":  # Instagram の質問箱風：右から飛んできて止まり、手のひと振りで右へ飛んでいく
@@ -710,6 +736,11 @@ def compose(p: ad.Project, segs: list[dict], total: float, base: Path, audio: Pa
             js.append(f'tl.fromTo("#{eid} .ft",{{opacity:0,x:{fx},y:{0 if fx else 24},scale:{1 if fx else 0.9}}},{{opacity:1,x:0,y:0,scale:1,'
                       f'duration:0.2,ease:"power2.out"}},{t0:.3f});')
     html = html.replace("</style>", BADGE_CSS + "</style>", 1)
+    if SPEC.get("look_ref"):  # 参考動画（退職スマイルCR11）寄せ：灰色の帯＋白文字、強調はピンク、左上に小さな注意書き
+        html = html.replace("</style>", REF_CSS + "</style>", 1)
+        if SPEC.get("ref_note"):
+            extra.append(f'<div id="refnote" class="clip layer" data-start="0" data-duration="{total:.3f}" data-track-index="12">'
+                         f'<div class="refnote">{escape(SPEC["ref_note"])}</div></div>')
     # edit.json の css / font_file / tone_css / 区間の tones: 参考動画風テロップ（フォント・縁取り・色替え）を案件ごとに指定する
     css_extra = SPEC.get("css", "")
     if SPEC.get("font_file"):
@@ -743,7 +774,7 @@ def compose(p: ad.Project, segs: list[dict], total: float, base: Path, audio: Pa
             for k in range(len(s["parts"])):
                 sizes_css += f'#s{s["i"]}_{k} .cap {{ top: {int(s["impact_top"])}px !important; }}\n'
     for s in segs:  # ftele を使う区間は、元のテロップを画面に出さない（時刻と効果音の目安としては残す）
-        if any(it.get("kind") != "qbox" or it.get("hide_telop") for it in (s.get("ftele") or [])):
+        if any(it.get("kind") != "qbox" or it.get("hide_telop") for it in ftele_items(s)):
             for k in range(len(s["parts"])):
                 sizes_css += f'#s{s["i"]}_{k} {{ display: none !important; }}\n'
     if sizes_css:
@@ -774,7 +805,10 @@ def main() -> None:
     if a.variant:
         v = spec["variants"][a.variant]
         drop = set(v.get("drop", []))
-        spec = {**spec, "segments": [s for i, s in enumerate(spec["segments"]) if i not in drop]}
+        ovr = v.get("seg_override") or {}  # {"区間番号": {キー: 値}}：この版だけ区間の設定を上書き
+        segs_all = [{**s, **ovr[str(i)]} if str(i) in ovr else s for i, s in enumerate(spec["segments"])]
+        spec = {**spec, "segments": [s for i, s in enumerate(segs_all) if i not in drop],
+                **{k: v[k] for k in ("look_ref", "ref_note") if k in v}}
         tag = f"_{a.variant}"
     SPEC.update(spec)
     work = p.edit / f"ugc{tag}"

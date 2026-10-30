@@ -1,0 +1,82 @@
+<!doctype html>
+<html lang="ja" data-composition-variables='[{"id":"headColor","type":"color","label":"見出しの色","default":"#ffffff"},{"id":"bgColor","type":"color","label":"背景の色","default":"#000000"},{"id":"headSize","type":"number","label":"見出しの大きさ","default":64,"min":48,"max":84,"step":2,"unit":"px"},{"id":"zoom","type":"number","label":"作品のゆっくりズーム","default":0.04,"min":0,"max":0.12,"step":0.01}]'>
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=1080, height=1920" />
+    <script src="https://cdn.jsdelivr.net/npm/gsap@3.14.2/dist/gsap.min.js"></script>
+    <style>
+      * { margin: 0; padding: 0; box-sizing: border-box; }
+      html, body { margin: 0; width: 1080px; height: 1920px; overflow: hidden; background: var(--bg, #000); }
+      #root { width: 100%; height: 100%; font-family: "Noto Sans JP", sans-serif; background: var(--bg, #000); }
+      #headline { position: absolute; left: 0; top: 270px; width: 1080px; text-align: center; color: var(--head, #fff); font-weight: 900; font-size: var(--head-size, 64px); line-height: 1.32; z-index: 5; }
+      #note { position: absolute; left: 0; top: 1520px; width: 1080px; text-align: center; color: #9aa3ad; font-size: 30px; z-index: 5; }
+      .work { position: absolute; left: 60px; top: 560px; width: 960px; height: 900px; display: flex; align-items: center; justify-content: center; overflow: hidden; }
+      .work-in { width: 960px; height: 900px; display: flex; align-items: center; justify-content: center; }
+      .work img, .work video { max-width: 960px; max-height: 900px; object-fit: contain; }
+      .t { width: 900px; height: 840px; border-radius: 18px; overflow: hidden; display: flex; flex-direction: column; justify-content: center; padding: 60px; color: #1f2328; background: #fff; }
+      .slides { background: #f4f6fb; } .s-top { font-size: 34px; color: #4062bb; font-weight: 700; } .s-h { font-size: 64px; font-weight: 900; line-height: 1.3; margin: 20px 0 40px; }
+      .bars { display: flex; gap: 40px; align-items: flex-end; height: 300px; } .bars i { flex: 1; background: #4062bb; border-radius: 10px 10px 0 0; }
+      .banner { background: #ffcf3d; text-align: center; align-items: center; } .b-tag { background: #e5484d; color: #fff; font-size: 40px; font-weight: 900; padding: 6px 26px; border-radius: 40px; }
+      .b-h { font-size: 96px; font-weight: 900; line-height: 1.25; margin: 40px 0; } .b-btn { background: #1f2328; color: #fff; font-size: 44px; font-weight: 700; padding: 22px 60px; border-radius: 60px; }
+      .doc { background: #fff; } .d-h { font-size: 48px; font-weight: 900; margin-bottom: 36px; } .doc ul { font-size: 44px; line-height: 1.8; padding-left: 50px; } .doc p { font-size: 46px; line-height: 1.6; }
+      .d-tag { margin-top: 40px; font-size: 36px; color: #1f6f5c; font-weight: 700; }
+      .sheet table { width: 100%; border-collapse: collapse; font-size: 42px; } .sheet th, .sheet td { border: 3px solid #d0d6dd; padding: 22px; text-align: left; } .sheet th { background: #eef6f1; }
+      .lp { background: linear-gradient(160deg, #e8f1ff, #ffffff); } .l-nav { font-size: 30px; color: #5b636b; margin-bottom: 80px; } .l-h { font-size: 74px; font-weight: 900; line-height: 1.3; } .l-btn { margin-top: 60px; align-self: flex-start; background: #2f6fe0; color: #fff; font-size: 42px; font-weight: 700; padding: 24px 50px; border-radius: 16px; }
+      .thumb { background: #e5484d; color: #fff; text-align: left; position: relative; } .th-h { font-size: 56px; font-weight: 900; color: #ffe066; } .th-b { font-size: 150px; font-weight: 900; line-height: 1.15; }
+      .th-play { position: absolute; right: 70px; bottom: 70px; width: 0; height: 0; border-left: 120px solid #fff; border-top: 75px solid transparent; border-bottom: 75px solid transparent; }
+      .flow .f-row { display: flex; align-items: center; justify-content: space-between; } .flow span { background: #eef2f7; border: 4px solid #1f2328; border-radius: 18px; font-size: 36px; font-weight: 700; padding: 40px 20px; white-space: nowrap; } .flow b { font-size: 60px; }
+      .logo { background: #f7f3ec; align-items: center; text-align: center; } .lg-mark { width: 260px; height: 260px; border-radius: 50%; background: conic-gradient(#2f6fe0, #30a46c, #ffcf3d, #2f6fe0); }
+      .lg-name { font-size: 110px; font-weight: 900; margin-top: 40px; letter-spacing: 4px; } .lg-sub { font-size: 36px; color: #7a6f66; margin-top: 20px; }
+      .delivered { background: #eaf7ef; align-items: center; text-align: center; } .dv-check { width: 220px; height: 220px; border-radius: 50%; background: #30a46c; color: #fff; font-size: 150px; font-weight: 900; line-height: 220px; }
+      .dv-h { font-size: 96px; font-weight: 900; margin-top: 46px; } .dv-s { font-size: 40px; color: #3b5d47; margin-top: 18px; }
+      #outro { position: absolute; inset: 0; background: #dfeefe; background-image: linear-gradient(#c7dcf5 2px, transparent 2px), linear-gradient(90deg, #c7dcf5 2px, transparent 2px); background-size: 80px 80px; z-index: 6; display: flex; align-items: center; justify-content: center; }
+      #outro span { font-size: 150px; font-weight: 900; color: #1f3f73; }
+    </style>
+  </head>
+  <body>
+    <div id="root" data-composition-id="main" data-start="0" data-duration="15.65" data-width="1080" data-height="1920">
+      <div id="headline" class="clip" data-start="0" data-duration="13.25">営業しかしてなかった私が<br>AIで作ったもの<br>全部見せます</div>
+      <div id="note" class="clip" data-start="0" data-duration="13.25">※見本のイメージです</div>
+      <div id="work-0" class="work clip" data-start="0.25" data-duration="1.3"><div class="work-in" id="work-in-0" data-layout-ignore><div class="t slides"><div class="s-top">ご提案資料</div><div class="s-h">営業効率を<br>30%上げる3つの施策</div><div class="bars"><i style="height:38%"></i><i style="height:56%"></i><i style="height:84%"></i></div></div></div></div>
+      <div id="work-1" class="work clip" data-start="1.55" data-duration="1.3"><div class="work-in" id="work-in-1" data-layout-ignore><div class="t banner"><div class="b-tag">NEW</div><div class="b-h">はじめての<br>AI活用セミナー</div><div class="b-btn">無料で申し込む</div></div></div></div>
+      <div id="work-2" class="work clip" data-start="2.85" data-duration="1.3"><div class="work-in" id="work-in-2" data-layout-ignore><div class="t doc"><div class="d-h">会議の議事録（AIで自動要約）</div><ul><li>来月の目標：新規10件</li><li>担当：田中・佐藤</li><li>次回：金曜 15:00</li></ul><div class="d-tag">要約にかかった時間 30秒</div></div></div></div>
+      <div id="work-3" class="work clip" data-start="4.15" data-duration="1.3"><div class="work-in" id="work-in-3" data-layout-ignore><div class="t doc"><div class="d-h">営業メールの下書き</div><p>〇〇様<br>先日はお時間をいただき<br>ありがとうございました。<br>ご相談の件、3つの案を<br>お送りします…</p></div></div></div>
+      <div id="work-4" class="work clip" data-start="5.45" data-duration="1.3"><div class="work-in" id="work-in-4" data-layout-ignore><div class="t sheet"><div class="d-h">顧客リスト（AIで整理）</div><table><tr><th>会社</th><th>状況</th><th>次の一手</th></tr><tr><td>A社</td><td>提案中</td><td>見積送付</td></tr><tr><td>B社</td><td>検討中</td><td>事例共有</td></tr><tr><td>C社</td><td>受注</td><td>お礼</td></tr></table></div></div></div>
+      <div id="work-5" class="work clip" data-start="6.75" data-duration="1.3"><div class="work-in" id="work-in-5" data-layout-ignore><div class="t lp"><div class="l-nav">LOGO　　サービス　料金　お問い合わせ</div><div class="l-h">働き方に、<br>もう一つの選択肢を。</div><div class="l-btn">無料で相談する</div></div></div></div>
+      <div id="work-6" class="work clip" data-start="8.05" data-duration="1.3"><div class="work-in" id="work-in-6" data-layout-ignore><div class="t thumb"><div class="th-h">【5分でわかる】</div><div class="th-b">AIで<br>資料づくり</div><div class="th-play"></div></div></div></div>
+      <div id="work-7" class="work clip" data-start="9.35" data-duration="1.3"><div class="work-in" id="work-in-7" data-layout-ignore><div class="t flow"><div class="d-h">日報の自動化</div><div class="f-row"><span>フォーム</span><b>→</b><span>AIで要約</span><b>→</b><span>チャットに通知</span></div></div></div></div>
+      <div id="work-8" class="work clip" data-start="10.65" data-duration="1.3"><div class="work-in" id="work-in-8" data-layout-ignore><div class="t logo"><div class="lg-mark"></div><div class="lg-name">mirai lab</div><div class="lg-sub">AIで作ったロゴ案</div></div></div></div>
+      <div id="work-9" class="work clip" data-start="11.95" data-duration="1.3"><div class="work-in" id="work-in-9" data-layout-ignore><div class="t delivered"><div class="dv-check">✓</div><div class="dv-h">はじめての納品</div><div class="dv-s">提案資料のデザイン（10ページ）</div></div></div></div>
+      <div id="outro" class="clip" data-start="13.25" data-duration="2.4"><span id="outro-t">あなたも</span></div>
+      <audio id="tick-0" src="assets/sfx/key-press.mp3" data-start="0.25" data-duration="0.3" data-track-index="4" data-volume="0.35"></audio>
+      <audio id="tick-1" src="assets/sfx/key-press.mp3" data-start="1.55" data-duration="0.3" data-track-index="5" data-volume="0.35"></audio>
+      <audio id="tick-2" src="assets/sfx/key-press.mp3" data-start="2.85" data-duration="0.3" data-track-index="4" data-volume="0.35"></audio>
+      <audio id="tick-3" src="assets/sfx/key-press.mp3" data-start="4.15" data-duration="0.3" data-track-index="5" data-volume="0.35"></audio>
+      <audio id="tick-4" src="assets/sfx/key-press.mp3" data-start="5.45" data-duration="0.3" data-track-index="4" data-volume="0.35"></audio>
+      <audio id="tick-5" src="assets/sfx/key-press.mp3" data-start="6.75" data-duration="0.3" data-track-index="5" data-volume="0.35"></audio>
+      <audio id="tick-6" src="assets/sfx/key-press.mp3" data-start="8.05" data-duration="0.3" data-track-index="4" data-volume="0.35"></audio>
+      <audio id="tick-7" src="assets/sfx/key-press.mp3" data-start="9.35" data-duration="0.3" data-track-index="5" data-volume="0.35"></audio>
+      <audio id="tick-8" src="assets/sfx/key-press.mp3" data-start="10.65" data-duration="0.3" data-track-index="4" data-volume="0.35"></audio>
+      <audio id="tick-9" src="assets/sfx/key-press.mp3" data-start="11.95" data-duration="0.3" data-track-index="5" data-volume="0.35"></audio>
+      <audio id="sfx-outro" src="assets/sfx/pop.mp3" data-start="13.25" data-duration="0.72" data-track-index="6" data-volume="0.45"></audio>
+    </div>
+    <script>
+      const vars = Object.assign({"headColor":"#ffffff","bgColor":"#000000","headSize":64,"zoom":0.04}, (window.__hyperframes && window.__hyperframes.getVariables && window.__hyperframes.getVariables()) || {});
+      const rs = document.documentElement.style;
+      rs.setProperty("--head", vars.headColor); rs.setProperty("--bg", vars.bgColor); rs.setProperty("--head-size", vars.headSize + "px");
+      const tl = gsap.timeline({ paused: true });
+      tl.fromTo("#work-in-0", { scale: 1 }, { scale: 1 + vars.zoom, duration: 1.3, ease: "none" }, 0.25);
+      tl.fromTo("#work-in-1", { scale: 1 }, { scale: 1 + vars.zoom, duration: 1.3, ease: "none" }, 1.55);
+      tl.fromTo("#work-in-2", { scale: 1 }, { scale: 1 + vars.zoom, duration: 1.3, ease: "none" }, 2.85);
+      tl.fromTo("#work-in-3", { scale: 1 }, { scale: 1 + vars.zoom, duration: 1.3, ease: "none" }, 4.15);
+      tl.fromTo("#work-in-4", { scale: 1 }, { scale: 1 + vars.zoom, duration: 1.3, ease: "none" }, 5.45);
+      tl.fromTo("#work-in-5", { scale: 1 }, { scale: 1 + vars.zoom, duration: 1.3, ease: "none" }, 6.75);
+      tl.fromTo("#work-in-6", { scale: 1 }, { scale: 1 + vars.zoom, duration: 1.3, ease: "none" }, 8.05);
+      tl.fromTo("#work-in-7", { scale: 1 }, { scale: 1 + vars.zoom, duration: 1.3, ease: "none" }, 9.35);
+      tl.fromTo("#work-in-8", { scale: 1 }, { scale: 1 + vars.zoom, duration: 1.3, ease: "none" }, 10.65);
+      tl.fromTo("#work-in-9", { scale: 1 }, { scale: 1 + vars.zoom, duration: 1.3, ease: "none" }, 11.95);
+      tl.fromTo("#outro-t", { scale: 0.6, opacity: 0 }, { scale: 1, opacity: 1, duration: 0.35, ease: "back.out(2.2)" }, 13.25);
+      window.__timelines["main"] = tl;
+    </script>
+  </body>
+</html>

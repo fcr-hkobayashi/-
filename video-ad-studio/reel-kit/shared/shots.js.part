@@ -1,0 +1,174 @@
+      // ---------- shots ----------
+      // The build writes SCHEDULE: one entry per stretch of time, { at, until, shot, ...options }.
+      // Every shot gets local time lt (seconds since its own start) and its length len.
+      const SCHEDULE = /*@SCHEDULE*/[];
+      const ITEMS = /*@ITEMS*/[];
+      let WALK = 0;
+      const look = (p, d) => LOOKS[p.look] || LOOKS[d];
+      const SHOTS = {
+        // walking at night, looking at the phone (side view)
+        "night-walk-phone": (lt, len, p, t) => {
+          const x = (p.x0 ?? -5) + 1.0 * lt;
+          setLook(look(p, "night"), 0, 0.9);
+          sunAt(x - 6, 12, 8, x, 0);
+          pose(R, { walk: t * WALK, phone: 1, head: 0.35, x, z: 0, face: Math.PI / 2 });
+          aim(x + 3.0 - 0.2 * Math.min(lt, 4), 1.6, 4.8, x - 0.6, 1.75, 0);
+        },
+        // sitting on the bed with the phone, camera eases in
+        "room-sit-phone": (lt, len, p) => {
+          const k = clamp(lt / len, 0, 1);
+          setLook(look(p, "room"), p.lamp ?? 0.25, 1.1);
+          sunAt(RX + 4, 8, 6, RX, 0);
+          pose(R, { sit: 1, phone: 1, head: 0.3 + 0.05 * Math.sin(lt * 2.2), slump: p.slump ?? 0.12, x: RX - 0.6, z: -0.35, face: 0 });
+          aim(RX - 0.3, lerp(1.75, 1.55, ease(k)), lerp(5.0, 4.0, ease(k)), RX - 0.6, 1.72, -0.4);
+        },
+        // close on the face while sitting (reactions)
+        "room-closeup": (lt, len, p) => {
+          const k = clamp(lt / len, 0, 1);
+          setLook(look(p, "room"), p.lamp ?? 0.4, 1.1);
+          sunAt(RX + 4, 8, 6, RX, 0);
+          pose(R, { sit: 1, phone: p.phone ?? 1, head: p.head ?? 0.15, slump: p.slump ?? 0.05, x: RX - 0.6, z: -0.35, face: 0 });
+          aim(RX - 0.45, 1.62, lerp(1.9, 1.6, ease(k)), RX - 0.6, 1.66, -0.35);
+        },
+        // walk along the street, stop at the red mailbox and take out a letter
+        "dusk-walk-letter": (lt, len, p, t) => {
+          const stopAt = 3.9;
+          const x = 0.4 + 1.08 * Math.min(lt, stopAt);
+          const stopped = lt >= stopAt;
+          const turn = ramp(lt, stopAt, stopAt + 0.5);
+          const ltr = ramp(lt, stopAt + 0.6, stopAt + 1.1);
+          setLook(look(p, "dusk"));
+          sunAt(x + 14, 5, 6, x, 0);
+          pose(R, { walk: stopped ? null : t * WALK, letter: ltr, head: 0.12 + 0.25 * ltr, x, z: lerp(0, -0.7, turn), face: lerp(Math.PI / 2, 2.62, turn) });
+          const push = ramp(lt, stopAt - 0.1, stopAt + 2.0);
+          aim(lerp(x, 6.6, push), lerp(1.7, 1.8, push), lerp(7.2, 4.0, push), lerp(x, 5.0, push), lerp(1.8, 1.75, push), lerp(0, -0.8, push));
+        },
+        // standing in the room, reading a letter
+        "room-stand-letter": (lt, len, p) => {
+          const k = clamp(lt / len, 0, 1);
+          setLook(look(p, "room"), p.lamp ?? 0.7);
+          sunAt(RX + 3, 6, 5, RX, 0);
+          pose(R, { letter: 1, head: 0.42, x: RX + 0.6, z: 0.3, face: -0.25, slump: 0.05 });
+          aim(lerp(RX + 1.6, RX + 1.3, k), 1.3, lerp(5.2, 4.4, k), RX + 0.55, 1.95, 0.2);
+        },
+        // slumped on the bed in the dark, phone glowing (seen from above)
+        "room-sit-slump": (lt, len, p) => {
+          const k = clamp(lt / len, 0, 1);
+          setLook(look(p, "room"), p.lamp ?? 0.05, 1.3);
+          sunAt(RX + 3, 6, 5, RX, 0);
+          pose(R, { sit: 1, phone: 1, head: 0.55, slump: 0.32, x: RX - 0.6, z: -0.35, face: 0.2 });
+          aim(lerp(RX + 2.0, RX + 1.6, k), lerp(2.5, 2.3, k), lerp(3.8, 3.2, k), RX - 0.6, 1.5, -0.4);
+        },
+        // walking along the street (side view from behind-left); look: gray / dusk / night / eve
+        "street-walk": (lt, len, p, t) => {
+          const x = (p.x0 ?? 8) + 0.85 * lt;
+          setLook(look(p, "gray"));
+          sunAt(x - 4, 14, 10, x, 0);
+          pose(R, { walk: t * WALK * 0.85, head: 0.15, x, z: 0.2, face: Math.PI / 2 });
+          aim(x - 5.2 + 0.2 * Math.min(lt, 6), 2.0, 2.6, x + 1.2, 1.7, 0.0);
+        },
+        // standing still at evening, the camera rises and pulls away
+        "eve-pullback": (lt, len, p, t) => {
+          const k = ramp(lt, 0, Math.max(0.5, len - 0.5));
+          const x = 13.5;
+          setLook(look(p, "eve"));
+          sunAt(x - 10, 6, 8, x, 0);
+          pose(R, { head: -0.15 + 0.02 * Math.sin(t * 1.5), look: 0.15, x, z: 0.3, face: 0.35 });
+          aim(lerp(x + 1.4, x + 3.5, k), lerp(1.6, 7.5, k), lerp(5.2, 13, k), x, lerp(1.85, 1.3, k), 0);
+        },
+        // walking straight at the camera along the pavement; the camera backs away at the same pace
+        "walk-toward": (lt, len, p, t) => {
+          const x = (p.x0 ?? -8) + 0.9 * lt;
+          setLook(look(p, "dusk"));
+          sunAt(x + 10, 9, 8, x, 0);
+          pose(R, { walk: t * WALK, phone: 0, head: 0.02, x, z: -0.2, face: Math.PI / 2 });
+          aim(x + 3.4, 1.42, 0.55, x, 1.32, -0.2);
+        },
+      };
+
+      // ---------- items that fly out of the hand at the camera (popout) ----------
+      const itemMeshes = {};
+      function textCard(lines, w, h, bg, fg) {
+        const c = document.createElement("canvas"); c.width = 512; c.height = Math.round(512 * h / w);
+        const g = c.getContext("2d");
+        g.fillStyle = bg; g.fillRect(0, 0, c.width, c.height);
+        g.fillStyle = fg; g.textAlign = "center"; g.textBaseline = "middle";
+        lines.forEach((l, i) => { g.font = (l.size || 44) + "px 'Noto Sans JP', sans-serif"; g.fillStyle = l.color || fg; g.fillText(l.t, c.width / 2, c.height * (i + 1) / (lines.length + 1)); });
+        const tex = new T.CanvasTexture(c); tex.encoding = T.sRGBEncoding;
+        return new T.MeshBasicMaterial({ map: tex });
+      }
+      function makeItem(it) {
+        const G = new T.Group(); scene.add(G); G.visible = false;
+        const col = it.color ? new T.Color(it.color).getHex() : null;
+        if (it.kind === "laptop") {
+          box(0.9, 0.05, 0.6, mat(col ?? 0xb9bfc7), 0, 0, 0, G, { ol: true });
+          const lid = new T.Group(); lid.position.set(0, 0.03, -0.29); lid.rotation.x = -1.9; G.add(lid);
+          box(0.9, 0.6, 0.03, mat(col ?? 0xb9bfc7), 0, 0.3, 0, lid, { ol: true });
+          const scr = new T.Mesh(new T.PlaneGeometry(0.8, 0.5), textCard(it.lines || [{ t: "ChatGPT", size: 64 }], 0.8, 0.5, "#f4f7fb", "#1f2328"));
+          scr.position.set(0, 0.3, 0.017); lid.add(scr);
+        } else if (it.kind === "mug") {
+          round(new T.CylinderGeometry(0.17, 0.15, 0.36, 28), mat(col ?? 0xf2efe8), 0, 0, 0, G, 0.16);
+          round(new T.TorusGeometry(0.09, 0.03, 10, 20), mat(col ?? 0xf2efe8), 0.18, 0, 0, G, 0.03);
+          round(new T.CylinderGeometry(0.15, 0.15, 0.02, 28), mat(0x6b4226), 0, 0.17, 0, G, 0.14, { ol: false });
+        } else if (it.kind === "notebook") {
+          box(0.62, 0.82, 0.07, mat(col ?? 0xf0b74a), 0, 0, 0, G, { ol: true });
+          box(0.58, 0.78, 0.072, mat(0xfbf8f1), 0.02, 0, 0, G, { shadow: false });
+          const lab = new T.Mesh(new T.PlaneGeometry(0.44, 0.22), textCard(it.lines || [{ t: "れんらくちょう", size: 54 }], 0.44, 0.22, "#ffffff", "#3a2a20"));
+          lab.position.set(0, 0.12, 0.037); G.add(lab);
+          G.children[1].position.z = -0.005;
+        } else if (it.kind === "card") {
+          const w = it.w ?? 0.62, h = it.h ?? 0.8;
+          box(w, h, 0.02, mat(0xffffff), 0, 0, 0, G, { ol: true });
+          const face = new T.Mesh(new T.PlaneGeometry(w * 0.94, h * 0.94), textCard(it.lines || [{ t: "?" }], w, h, it.bg || "#ffffff", it.fg || "#1f2328"));
+          face.position.z = 0.011; G.add(face);
+        } else {
+          // phone (default)
+          box(0.46, 0.9, 0.05, mat(col ?? 0x16181c), 0, 0, 0, G, { ol: true });
+          const scr = new T.Mesh(new T.PlaneGeometry(0.4, 0.8), textCard(it.lines || [{ t: "AI" }], 0.4, 0.8, "#eef3fa", "#1f2328"));
+          scr.position.z = 0.026; G.add(scr);
+        }
+        return G;
+      }
+      ITEMS.forEach((it, i) => (itemMeshes[i] = makeItem(it)));
+      const _h = new T.Vector3(), _f = new T.Vector3(), _a = new T.Vector3(), _b = new T.Vector3();
+      function updateItems(t) {
+        ITEMS.forEach((it, i) => {
+          const G = itemMeshes[i];
+          const lt = t - it.at, fly = it.fly ?? 0.45, hold = it.hold ?? 0.9, out = 0.3;
+          if (lt < 0 || lt > fly + hold + out) { G.visible = false; return; }
+          G.visible = true;
+          R.C.updateMatrixWorld(true);
+          R.armR.joint.getWorldPosition(_h);
+          camera.getWorldDirection(_f);
+          _a.copy(camera.position).addScaledVector(_f, it.dist ?? 1.05);          // the hero point, filling the frame
+          _b.copy(camera.position).addScaledVector(_f, -0.4);                     // behind the camera
+          let s;
+          if (lt < fly) { const k = clamp(lt / fly, 0, 1); const e = 1 - Math.pow(1 - k, 3); G.position.lerpVectors(_h, _a, e); s = lerp(0.25, 1, e); G.rotation.set(0.6 * (1 - e), 3.0 * (1 - e), 0.4 * (1 - e)); }
+          else if (lt < fly + hold) { const k = (lt - fly) / hold; G.position.copy(_a); G.position.y += 0.03 * Math.sin(k * Math.PI); s = 1 + 0.06 * k; G.rotation.set(0.05 * Math.sin(k * 3), 0.25 * (k - 0.5), 0); }
+          else { const k = clamp((lt - fly - hold) / out, 0, 1); G.position.lerpVectors(_a, _b, k * k); s = 1.06 + k; G.rotation.set(0, -0.3 * k, 0); }
+          G.scale.setScalar(s * (it.size ?? 1));
+          G.quaternion.premultiply(camera.quaternion);
+        });
+      }
+
+      let R = null;
+      function render(t) {
+        const v = V();
+        R = applyVars(v);
+        DIST = v.cameraDistance;
+        WALK = 0.95 * v.walkSpeed * 2 * Math.PI;
+        const s = SCHEDULE.find((x) => t >= x.at && t < x.until) || SCHEDULE[SCHEDULE.length - 1];
+        (SHOTS[s.shot] || SHOTS["room-sit-phone"])(t - s.at, s.until - s.at, s, t);
+        // the phone light rides with the phone in the hand and breathes with each step
+        if (phoneLight.intensity > 0 && R.phone.visible) {
+          R.C.updateMatrixWorld(true);
+          const scr = R.phone.children[1];
+          scr.getWorldPosition(_p);
+          _n.set(0, 0, 1).applyQuaternion(scr.getWorldQuaternion(_q));
+          phoneLight.position.copy(_p).addScaledVector(_n, 0.07);
+          const k = curWalk !== null ? 1 + 0.15 * Math.sin(curWalk * 2) : 1 + 0.04 * Math.sin(t * 1.3);
+          phoneLight.intensity *= k;
+        } else phoneLight.intensity = 0;
+        updateItems(t);
+        renderer.render(scene, camera);
+      }

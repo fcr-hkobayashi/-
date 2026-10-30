@@ -1,0 +1,84 @@
+<template>
+  <style>
+    @font-face { font-family: "ReelMincho"; src: local("Hiragino Mincho ProN W6"), local("HiraMinProN-W6"); font-weight: 400 900; }
+    #root { position: absolute; inset: 0; font-family: "Noto Sans JP", sans-serif; color: #fff; }
+    #hud-vig { position: absolute; inset: 0; background: radial-gradient(ellipse at 50% 45%, rgba(0,0,0,0) 60%, rgba(0,0,0,0.55) 100%); opacity: var(--vig, 0.35); }
+    #note { position: absolute; left: 60px; top: 284px; font-size: 28px; font-weight: 700; background: rgba(15,12,10,0.62); padding: 4px 14px; border-radius: 8px; }
+    .stroke { -webkit-text-stroke: 12px rgba(20,16,12,0.9); paint-order: stroke fill; }
+    .title { position: absolute; left: 0; top: 380px; width: 1080px; text-align: center; }
+    .title .eyebrow, .head .eyebrow { font-family: "ReelMincho", serif; font-size: 40px; font-weight: 700; color: #f3ead8; -webkit-text-stroke: 8px rgba(20,16,12,0.85); paint-order: stroke fill; }
+    .title .tl { font-family: "ReelMincho", serif; font-weight: 900; font-size: 104px; line-height: 1.2; -webkit-text-stroke: 16px rgba(20,16,12,0.9); paint-order: stroke fill; white-space: nowrap; }
+    .title .tl1 { color: #ff5a4e; }
+    .head { position: absolute; left: 0; top: 360px; width: 1080px; text-align: center; }
+    .head .h { font-family: "ReelMincho", serif; font-weight: 900; font-size: 84px; -webkit-text-stroke: 14px rgba(20,16,12,0.9); paint-order: stroke fill; white-space: nowrap; }
+    .tag { position: absolute; left: 0; top: 820px; width: 1080px; text-align: center; }
+    .tag span { display: inline-block; background: #fff; color: #1f2328; font-size: 44px; font-weight: 700; padding: 8px 26px; border-radius: 14px; border: 4px solid #1f2328; }
+    .big { position: absolute; left: 0; top: 560px; width: 1080px; text-align: center; }
+    .big span { display: inline-block; font-family: "ReelMincho", serif; font-weight: 900; font-size: 190px; color: #ff5a4e; line-height: 1; -webkit-text-stroke: 20px rgba(20,16,12,0.92); paint-order: stroke fill; white-space: nowrap; }
+    .card { position: absolute; left: 0; top: 520px; width: 1080px; display: flex; justify-content: center; }
+    .card-in { width: 820px; }
+    .paper { background: #f7f4ee; border-radius: 14px; padding: 34px 44px; color: #2a2522; box-shadow: 0 18px 40px rgba(0,0,0,0.45); text-align: center; }
+    .p-small { font-size: 32px; color: #7a6f66; }
+    .p-title { font-size: 64px; font-weight: 900; margin: 10px 0 18px; line-height: 1.3; }
+    .p-body { font-size: 40px; line-height: 1.5; }
+    .p-amount { font-size: 80px; font-weight: 900; color: #b3261e; margin-top: 16px; }
+    .p-note { font-size: 28px; color: #8a7f76; margin-top: 12px; }
+    .phone { background: #ffffff; border-radius: 40px; border: 14px solid #16181c; overflow: hidden; color: #1f2328; box-shadow: 0 18px 40px rgba(0,0,0,0.45); }
+    .ph-bar { background: #f0f2f5; font-size: 34px; font-weight: 700; padding: 18px 28px; border-bottom: 2px solid #e2e5e9; }
+    .ph-body { padding: 28px; display: flex; flex-direction: column; gap: 18px; }
+    .bub { font-size: 44px; line-height: 1.4; padding: 18px 26px; border-radius: 28px; max-width: 86%; }
+    .bub.them { background: #eef0f3; align-self: flex-start; }
+    .bub.me { background: #3b82f6; color: #fff; align-self: flex-end; }
+    .mail .m-from { font-size: 32px; color: #5b636b; } .mail .m-sub { font-size: 48px; font-weight: 900; } .mail .m-body { font-size: 34px; color: #3a4047; }
+    .mail .m-st { font-size: 34px; font-weight: 700; color: #1f6f5c; }
+    .call { text-align: center; padding: 40px 0 46px; background: #20262e; color: #fff; }
+    .c-label { font-size: 36px; color: #b8c1cc; } .c-ava { width: 150px; height: 150px; border-radius: 50%; background: #8a96a6; margin: 26px auto; }
+    .c-name { font-size: 64px; font-weight: 900; }
+    .c-btns { display: flex; justify-content: center; gap: 160px; margin-top: 40px; } .c-btns span { width: 120px; height: 120px; border-radius: 50%; display: inline-block; }
+    .c-btns .no { background: #e5484d; } .c-btns .yes { background: #30a46c; }
+    .app { background: #ffffff; border-radius: 22px; overflow: hidden; box-shadow: 0 18px 40px rgba(0,0,0,0.45); text-align: center; color: #1f2328; }
+    .app-bar { background: #1f6f5c; color: #fff; font-size: 34px; font-weight: 700; padding: 18px; }
+    .app-label { font-size: 34px; color: #5b636b; margin-top: 30px; } .app-amt { font-size: 104px; font-weight: 900; } .app-gap { font-size: 36px; padding: 18px 0 34px; } .app-gap b { color: #b3261e; }
+    .endcard { position: absolute; left: 110px; top: 480px; width: 860px; background: #fffaf0; color: #2a2010; border-radius: 22px; padding: 46px 40px; text-align: center; box-shadow: 0 18px 40px rgba(0,0,0,0.4); }
+    .e-l { font-size: 70px; font-weight: 900; line-height: 1.35; }
+    .e-brand { margin-top: 26px; font-size: 56px; font-weight: 900; color: #1f6f5c; }
+    .e-cta { margin-top: 14px; font-size: 34px; color: #5b5346; }
+  </style>
+  <div id="root" data-composition-id="hud" data-width="1080" data-height="1920">
+    <div id="hud-vig"></div>
+    <div id="note">※この動画はフィクションです</div>
+    <div id="title-0" class="title clip" data-start="0" data-duration="2.95"><div class="eyebrow">— 深夜2時の提案書 —</div><div class="tl tl0">AIに全部</div><div class="tl tl1">丸投げした営業マン</div></div>
+    <div id="tag-1" class="tag clip" data-start="2.95" data-duration="3.87"><span>佐藤健一（42）</span></div>
+    <div id="head-3" class="head clip" data-start="8.98" data-duration="3.15"><div class="eyebrow">— 前日の夜 —</div><div class="h">提案書、白紙</div></div>
+    <div id="big-3" class="big clip" data-start="8.98" data-duration="3.15"><span>深夜 2:00</span></div>
+    <div id="card-4" class="card clip" data-start="12.28" data-duration="3.94"><div class="card-in"><div class="phone"><div class="ph-bar">AIアシスタント</div><div class="ph-body">
+      <div class="bub me">明日の提案書、<br>全部いい感じにして</div></div></div></div></div>
+    <div id="head-6" class="head clip" data-start="16.22" data-duration="3.70"><div class="eyebrow">— 翌朝 —</div><div class="h">送信済み</div></div>
+    <div id="card-6" class="card clip" data-start="16.37" data-duration="3.55"><div class="card-in"><div class="phone"><div class="ph-bar">メール</div><div class="ph-body mail">
+      <div class="m-from">AIアシスタント</div><div class="m-sub">提案書を送信しました</div><div class="m-body">株式会社〇〇 社長さま　全40ページ</div><div class="m-st">✓ 送信済み</div></div></div></div></div>
+    <div id="card-7" class="card clip" data-start="20.07" data-duration="2.59"><div class="card-in"><div class="paper"><div class="p-small">株式会社〇〇 御中</div><div class="p-title">御社の課題、YO!</div><div class="p-body">コスト削減、チェケラ<br>売上アップ、間違いない</div></div></div></div>
+    <div id="card-8" class="card clip" data-start="22.80" data-duration="2.97"><div class="card-in"><div class="phone call"><div class="c-label">着信中…</div><div class="c-ava"></div><div class="c-name">取引先 社長</div>
+      <div class="c-btns"><span class="no"></span><span class="yes"></span></div></div></div></div>
+    <div id="card-9" class="card clip" data-start="25.92" data-duration="2.79"><div class="card-in"><div class="paper"><div class="p-small">辞令</div><div class="p-title">全社 資料担当を命ず</div><div class="p-body">佐藤健一 殿</div></div></div></div>
+    <div id="big-10" class="big clip" data-start="28.71" data-duration="3.36"><span>毎晩</span></div>
+    <div id="end-12" class="endcard clip" data-start="34.65" data-duration="6.98"><div class="e-l">必要なAIだけ、<br>人に教わる。</div><div class="e-brand">マキカエシAI</div><div class="e-cta">くわしくはプロフィールのリンクから</div></div>
+  </div>
+  <script>
+    (() => {
+      const tl = gsap.timeline({ paused: true });
+      tl.fromTo("#title-0 .tl", { y: 30, opacity: 0 }, { y: 0, opacity: 1, duration: 0.35, stagger: 0.18, ease: "power3.out" }, 0);
+      tl.fromTo("#tag-1 span", { scale: 0.6, opacity: 0 }, { scale: 1, opacity: 1, duration: 0.25, ease: "back.out(2.4)" }, 3.15);
+      tl.fromTo("#head-3", { opacity: 0, y: -16 }, { opacity: 1, y: 0, duration: 0.3, ease: "power2.out" }, 8.98);
+      tl.fromTo("#big-3 span", { scale: 1.6, opacity: 0 }, { scale: 1, opacity: 1, duration: 0.3, ease: "power4.out" }, 9.08);
+      tl.fromTo("#card-4 .card-in", { y: -120, opacity: 0, rotation: -2 }, { y: 0, opacity: 1, rotation: 0, duration: 0.45, ease: "back.out(1.6)" }, 12.28);
+      tl.fromTo("#head-6", { opacity: 0, y: -16 }, { opacity: 1, y: 0, duration: 0.3, ease: "power2.out" }, 16.22);
+      tl.fromTo("#card-6 .card-in", { y: -120, opacity: 0, rotation: -2 }, { y: 0, opacity: 1, rotation: 0, duration: 0.45, ease: "back.out(1.6)" }, 16.37);
+      tl.fromTo("#card-7 .card-in", { y: -120, opacity: 0, rotation: -2 }, { y: 0, opacity: 1, rotation: 0, duration: 0.45, ease: "back.out(1.6)" }, 20.07);
+      tl.fromTo("#card-8 .card-in", { y: -120, opacity: 0, rotation: -2 }, { y: 0, opacity: 1, rotation: 0, duration: 0.45, ease: "back.out(1.6)" }, 22.80);
+      tl.fromTo("#card-9 .card-in", { y: -120, opacity: 0, rotation: -2 }, { y: 0, opacity: 1, rotation: 0, duration: 0.45, ease: "back.out(1.6)" }, 25.92);
+      tl.fromTo("#big-10 span", { scale: 1.6, opacity: 0 }, { scale: 1, opacity: 1, duration: 0.3, ease: "power4.out" }, 28.81);
+      tl.fromTo("#end-12", { y: 60, opacity: 0 }, { y: 0, opacity: 1, duration: 0.5, ease: "power3.out" }, 34.65);
+      window.__timelines["hud"] = tl;
+    })();
+  </script>
+</template>

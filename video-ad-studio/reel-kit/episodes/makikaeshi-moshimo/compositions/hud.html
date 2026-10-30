@@ -1,0 +1,154 @@
+<template>
+  <style>
+    #root { position: absolute; inset: 0; font-family: "Noto Sans JP", sans-serif; }
+    #hud-vig { position: absolute; inset: 0; background: radial-gradient(ellipse at 50% 45%, rgba(0,0,0,0) 60%, rgba(0,0,0,0.6) 100%); opacity: var(--vig, 0.35); }
+    #hud-mood { position: absolute; inset: 0; opacity: 0; }
+    #hud-mood-in { position: absolute; inset: 0; background: #4a0b18; mix-blend-mode: multiply; opacity: var(--mood, 0.55); }
+    #hud-title { position: absolute; left: 0; top: 330px; width: 1080px; text-align: center; color: #fff; }
+    #hud-title .t1, #hud-title .t2 { font-weight: 900; font-size: 92px; line-height: 1.18; -webkit-text-stroke: 14px rgba(20,16,12,0.9); paint-order: stroke fill; }
+    #hud-title .t2 { color: #9fd3ff; }
+    #hud-title .sub { margin-top: 18px; font-size: 44px; font-weight: 700; -webkit-text-stroke: 9px rgba(20,16,12,0.85); paint-order: stroke fill; }
+    #hud-cd { position: absolute; left: 90px; top: 700px; color: #fff; text-shadow: 0 4px 14px rgba(0,0,0,0.6); }
+    #hud-cd .l { font-size: 40px; font-weight: 700; -webkit-text-stroke: 8px rgba(20,16,12,0.85); paint-order: stroke fill; }
+    #hud-cd .n { font-family: "JetBrains Mono", monospace; font-size: 110px; font-weight: 700; line-height: 1; -webkit-text-stroke: 12px rgba(20,16,12,0.9); paint-order: stroke fill; }
+    #hud-chap { position: absolute; left: 80px; top: 860px; width: 420px; height: 60px; color: #fff; }
+    #hud-chap .since { font-size: 40px; font-weight: 700; -webkit-text-stroke: 8px rgba(20,16,12,0.85); paint-order: stroke fill; }
+    #root .chap-name { position: absolute; left: 80px; top: 912px; width: 560px; height: 130px; }
+    .chap-name span { display: inline-block; font-size: 112px; font-weight: 900; color: var(--accent, #ffd36a); line-height: 1.1;
+      -webkit-text-stroke: 12px rgba(20,16,12,0.85); paint-order: stroke fill; white-space: nowrap; }
+    #hud-bar { position: absolute; left: 80px; top: 1052px; width: 300px; height: 10px; border-radius: 5px; background: rgba(255,255,255,0.35); }
+    #hud-bar-fill { position: absolute; left: 0; top: 0; height: 10px; width: 300px; border-radius: 5px; background: #9fd3ff; transform-origin: 0 50%; }
+    #hud-stats { position: absolute; right: 70px; top: 790px; width: 400px; text-align: right; color: #fff; }
+    #hud-note { position: absolute; left: 60px; top: 284px; font-size: 28px; font-weight: 700; color: #ffffff; background: rgba(15,12,10,0.62); padding: 4px 14px; border-radius: 8px; }
+    .st { margin-bottom: 10px; }
+    .st .k { font-size: 30px; font-weight: 700; color: #fff; -webkit-text-stroke: 8px rgba(20,16,12,0.85); paint-order: stroke fill; }
+    .st .v { font-size: 56px; font-weight: 900; line-height: 1.05; -webkit-text-stroke: 10px rgba(20,16,12,0.85); paint-order: stroke fill; }
+    #st-bill .v { color: #ff7b5c; } #st-save .v { color: #ffd36a; } #st-rest .v { color: #ff9f7a; }
+    .card { position: absolute; left: 0; top: 340px; width: 1080px; display: flex; justify-content: center; }
+    .card-in { width: 860px; }
+    .paper { background: #f7f4ee; border-radius: 14px; padding: 30px 44px; color: #2a2522; box-shadow: 0 18px 40px rgba(0,0,0,0.45); text-align: center; }
+    .p-small { font-size: 32px; color: #7a6f66; }
+    .p-title { font-size: 56px; font-weight: 900; margin: 10px 0 18px; line-height: 1.3; }
+    .p-body { font-size: 36px; line-height: 1.5; }
+    .p-amount { font-size: 80px; font-weight: 900; color: #b3261e; margin-top: 16px; }
+    .p-note { font-size: 28px; color: #8a7f76; margin-top: 12px; }
+    .deal { width: 100%; border-collapse: collapse; font-size: 38px; margin-top: 0; }
+    .deal td { padding: 10px 6px; border-top: 2px solid #e2dbd0; text-align: left; }
+    .deal td:last-child { text-align: right; font-weight: 900; }
+    .deal em { font-style: normal; font-size: 28px; font-weight: 500; color: #3b7a4c; margin-left: 8px; }
+    .post { background: #ffffff; border-radius: 18px; padding: 18px 30px; box-shadow: 0 18px 40px rgba(0,0,0,0.45); }
+    .post-row { display: flex; gap: 22px; padding: 22px 0; border-bottom: 2px solid #eceff2; text-align: left; }
+    .post-row:last-child { border-bottom: 0; }
+    .ava { flex: 0 0 76px; height: 76px; border-radius: 50%; background: #c3cad3; }
+    .who { font-size: 32px; font-weight: 700; color: #1f2328; } .who span { font-weight: 400; color: #8a9199; }
+    .txt { font-size: 40px; line-height: 1.45; color: #1f2328; margin-top: 4px; }
+    .app { background: #ffffff; border-radius: 22px; overflow: hidden; box-shadow: 0 18px 40px rgba(0,0,0,0.45); text-align: center; color: #1f2328; }
+    .app-bar { background: #1f6f5c; color: #fff; font-size: 34px; font-weight: 700; padding: 18px; }
+    .app-label { font-size: 34px; color: #5b636b; margin-top: 30px; }
+    .app-amt { font-size: 104px; font-weight: 900; }
+    .app-gap { font-size: 36px; padding: 18px 0 34px; } .app-gap b { color: #b3261e; }
+    .endcard { background: #ffd36a; color: #2a2010; border-radius: 18px; padding: 40px; font-size: 64px; font-weight: 900; line-height: 1.35; text-align: center; box-shadow: 0 18px 40px rgba(0,0,0,0.4); }
+  </style>
+  <div data-hf-id="hf-nhps" id="root" data-composition-id="hud" data-width="1080" data-height="1920">
+    <div data-hf-id="hf-z83x" id="hud-vig"></div>
+    <div data-hf-id="hf-bxd8" id="hud-mood"><div data-hf-id="hf-hbp4" id="hud-mood-in"></div></div>
+    <div data-hf-id="hf-nuap" id="hud-title" class="clip" data-start="0" data-duration="3.2">
+      <div data-hf-id="hf-30u4" class="t1">もしもAIを使わず</div><div data-hf-id="hf-i4o9" class="t2">5年たったら</div><div data-hf-id="hf-ujyj" class="sub">営業ひとすじ会社員の、その後</div>
+    </div>
+    <div data-hf-id="hf-xj1w" id="hud-cd" class="clip" data-start="0" data-duration="3.2"><div data-hf-id="hf-szgm" class="l">始まりまで</div><div data-hf-id="hf-edif" class="n" id="hud-cd-n">0:03.200</div></div>
+    <div data-hf-id="hf-jvda" id="hud-chap" class="clip" data-start="3.2" data-duration="38.80">
+      <div data-hf-id="hf-zcql" class="since">あの日から</div>
+    </div>
+      <div data-hf-id="hf-4oz7" id="chap-0" class="chap-name clip" data-start="3.2" data-duration="6.30"><span data-hf-id="hf-adfg">今日</span></div>
+      <div data-hf-id="hf-q0c1" id="chap-1" class="chap-name clip" data-start="9.5" data-duration="7.00"><span data-hf-id="hf-y5c0">1年後</span></div>
+      <div data-hf-id="hf-evno" id="chap-2" class="chap-name clip" data-start="16.5" data-duration="6.50"><span data-hf-id="hf-3f7i">3年後</span></div>
+      <div data-hf-id="hf-9kmt" id="chap-3" class="chap-name clip" data-start="23" data-duration="6.00"><span data-hf-id="hf-6kae">その夜</span></div>
+      <div data-hf-id="hf-zj9b" id="chap-4" class="chap-name clip" data-start="29" data-duration="6.50"><span data-hf-id="hf-edfg">5年後</span></div>
+      <div data-hf-id="hf-7i9q" id="chap-5" class="chap-name clip" data-start="35.5" data-duration="6.50"><span data-hf-id="hf-tsyg">もしも</span></div>
+    <div data-hf-id="hf-1bjr" id="hud-bar" class="clip" data-start="3.2" data-duration="38.80"><div data-hf-id="hf-a886" id="hud-bar-fill"></div></div>
+    <div data-hf-id="hf-44fp" id="hud-stats" class="clip" data-start="3.4" data-duration="38.60">
+      <div data-hf-id="hf-po34" class="st" id="st-save"><div data-hf-id="hf-lepr" class="k">使えるAI</div><div data-hf-id="hf-fp6h" class="v" id="st-save-v">0個</div></div>
+      <div data-hf-id="hf-dwas" class="st" id="st-bill"><div data-hf-id="hf-ad4n" class="k" id="st-bill-k">選べる道</div><div data-hf-id="hf-y9k3" class="v" id="st-bill-v">3つ</div></div>
+      <div data-hf-id="hf-lhlh" class="st" id="st-rest"><div data-hf-id="hf-ym67" class="k">語れる実績</div><div data-hf-id="hf-twb0" class="v">0件</div></div>
+    </div>
+    <div data-hf-id="hf-rjes" id="hud-note">※この動画はフィクションです</div>
+      <div data-hf-id="hf-pamc" id="card-post" class="card clip" data-start="4" data-duration="5.20"><div data-hf-id="hf-t5cu" class="card-in"><div data-hf-id="hf-j2jy" class="post">
+      <div data-hf-id="hf-cgab" class="post-row" id="post-1"><div data-hf-id="hf-fvz2" class="ava"></div><div data-hf-id="hf-yeow"><div data-hf-id="hf-iirp" class="who">同期・田中 <span data-hf-id="hf-k3wa">21:48</span></div>
+        <div data-hf-id="hf-0yos" class="txt">提案書、最近ぜんぶ<br data-hf-id="hf-x5px">AIで下書きしてる</div></div></div>
+      <div data-hf-id="hf-3seg" class="post-row" id="post-2"><div data-hf-id="hf-c5mq" class="ava"></div><div data-hf-id="hf-y7yw"><div data-hf-id="hf-90wp" class="who">同期・田中 <span data-hf-id="hf-jpl9">21:49</span></div>
+        <div data-hf-id="hf-lofw" class="txt">一緒にやってみない？</div></div></div>
+    </div></div></div>
+      <div data-hf-id="hf-a3md" id="card-letter" class="card clip" data-start="13.5" data-duration="2.90"><div data-hf-id="hf-q6gy" class="card-in"><div data-hf-id="hf-2ava" class="paper">
+      <div data-hf-id="hf-zs8y" class="p-small">社内のお知らせ</div>
+      <div data-hf-id="hf-suev" class="p-title">営業資料の作成を<br data-hf-id="hf-rsrt">AIツールに統一します</div>
+      <div data-hf-id="hf-n57p" class="p-body">使い方は<br data-hf-id="hf-szow">各自で習得してください</div>
+    </div></div></div>
+      <div data-hf-id="hf-5kdv" id="card-bill" class="card clip" data-start="17.2" data-duration="5.60"><div data-hf-id="hf-qkrz" class="card-in"><div data-hf-id="hf-btl6" class="paper">
+      <div data-hf-id="hf-hqvl" class="p-small">人事部より</div>
+      <div data-hf-id="hf-rt9m" class="p-title">配置転換のご相談</div>
+      <div data-hf-id="hf-qiw6" class="p-body">営業部の体制見直しに伴い</div>
+      <div data-hf-id="hf-r8ty" class="p-amount">異動先 未定</div>
+      <div data-hf-id="hf-0ba5" class="p-note">※架空の例です</div>
+    </div></div></div>
+      <div data-hf-id="hf-8mvt" id="card-bank" class="card clip" data-start="23.6" data-duration="5.20"><div data-hf-id="hf-qz30" class="card-in"><div data-hf-id="hf-gk5l" class="app">
+      <div data-hf-id="hf-89e9" class="app-bar">転職サイト</div>
+      <div data-hf-id="hf-7gvg" class="app-label">あなたの経歴で応募できる求人</div>
+      <div data-hf-id="hf-zq39" class="app-amt">3件</div>
+      <div data-hf-id="hf-1oiu" class="app-gap">多くの求人の条件 <b data-hf-id="hf-3uk6">AIの実務経験</b></div>
+    </div></div></div>
+      <div data-hf-id="hf-nk3r" id="card-deal" class="card clip" data-start="29.6" data-duration="5.60"><div data-hf-id="hf-rde1" class="card-in"><div data-hf-id="hf-c7w7" class="paper">
+      <div data-hf-id="hf-yh7i" class="p-title" style="font-size:52px">5年間で増えたもの</div>
+      <table data-hf-id="hf-zxat" class="deal">
+        <tr data-hf-id="hf-p3r7"><td data-hf-id="hf-p9c5">使えるAI</td><td data-hf-id="hf-v6wc">0個</td></tr>
+        <tr data-hf-id="hf-ddj7"><td data-hf-id="hf-io9p">語れる実績</td><td data-hf-id="hf-3usb">0件</td></tr>
+        <tr data-hf-id="hf-cz86"><td data-hf-id="hf-i1v4">選べる道</td><td data-hf-id="hf-1vfs">1つ <em data-hf-id="hf-c5zh">5年前は3つ</em></td></tr>
+      </table>
+      <div data-hf-id="hf-qs6p" class="p-note">※架空の例です</div>
+    </div></div></div>
+      <div data-hf-id="hf-52ow" id="card-end" class="card clip" data-start="38.1" data-duration="3.85"><div data-hf-id="hf-rrp2" class="card-in"><div data-hf-id="hf-c6vx" class="endcard">続きは次の動画で。<br data-hf-id="hf-sldv">見たい人はコメントへ</div></div></div>
+  </div>
+  <script>
+    (() => {
+      const tl = gsap.timeline({ paused: true });
+      const cdEl = document.querySelector("#hud-cd-n");
+      const cd = { v: 3.2 };
+      tl.fromTo(cd, { v: 3.2 }, { v: 0, duration: 3.2, ease: "none",
+        onUpdate: () => (cdEl.textContent = "0:0" + Math.max(0, cd.v).toFixed(3)) }, 0);
+      tl.fromTo("#hud-title .t1, #hud-title .t2", { scale: 1.08 }, { scale: 1, duration: 3.2, ease: "none" }, 0);
+      // chapter names slide in from the left, the bar fills across the story
+      tl.fromTo("#chap-0 span", { x: -80, opacity: 0 }, { x: 0, opacity: 1, duration: 0.4, ease: "power3.out" }, 3.2);
+      tl.fromTo("#chap-1 span", { x: -80, opacity: 0 }, { x: 0, opacity: 1, duration: 0.4, ease: "power3.out" }, 9.5);
+      tl.fromTo("#chap-2 span", { x: -80, opacity: 0 }, { x: 0, opacity: 1, duration: 0.4, ease: "power3.out" }, 16.5);
+      tl.fromTo("#chap-3 span", { x: -80, opacity: 0 }, { x: 0, opacity: 1, duration: 0.4, ease: "power3.out" }, 23);
+      tl.fromTo("#chap-4 span", { x: -80, opacity: 0 }, { x: 0, opacity: 1, duration: 0.4, ease: "power3.out" }, 29);
+      tl.fromTo("#chap-5 span", { x: -80, opacity: 0 }, { x: 0, opacity: 1, duration: 0.4, ease: "power3.out" }, 35.5);
+      tl.fromTo("#hud-chap .since", { opacity: 0 }, { opacity: 1, duration: 0.3 }, 3.2);
+      tl.fromTo("#hud-bar-fill", { scaleX: 0 }, { scaleX: 1, duration: 38.80, ease: "none" }, 3.2);
+      // mood
+      tl.fromTo("#hud-mood", { opacity: 0 }, { opacity: 1, duration: 0.8, ease: "power1.inOut" }, 16.5);
+      tl.to("#hud-mood", { opacity: 0, duration: 0.8, ease: "power1.inOut" }, 29);
+      // stats: the bill appears, then becomes the settlement; savings drain; the remainder appears
+      const num = (sel, from, to, at, d, unit = "万円") => {
+        const o = { v: from }, el = document.querySelector(sel);
+        tl.fromTo(o, { v: from }, { v: to, duration: d, ease: "power2.out", onUpdate: () => (el.textContent = Math.round(o.v) + unit) }, at);
+      };
+      // stats: AI skills stay at 0 while the choices shrink 3 -> 2 -> 1; the track record (0) shows up at year 5
+      tl.fromTo("#st-save", { x: 120, opacity: 0 }, { x: 0, opacity: 1, duration: 0.4, ease: "power3.out" }, 3.4);
+      tl.fromTo("#st-bill", { x: 120, opacity: 0 }, { x: 0, opacity: 1, duration: 0.4, ease: "power3.out" }, 3.6);
+      const pulse = (sel, at) => tl.fromTo(sel, { scale: 1 }, { scale: 1.12, duration: 0.15, yoyo: true, repeat: 1, transformOrigin: "100% 50%" }, at);
+      num("#st-bill-v", 3, 2, 13.8, 0.6, "つ"); pulse("#st-bill .v", 13.8);
+      num("#st-bill-v", 2, 1, 19.9, 0.6, "つ"); pulse("#st-bill .v", 19.9);
+      tl.fromTo("#st-rest", { x: 120, opacity: 0 }, { x: 0, opacity: 1, duration: 0.4, ease: "power3.out" }, 32.4);
+      tl.fromTo("#hud-stats", { opacity: 1 }, { opacity: 0, duration: 0.5 }, 35.5);
+      // cards drop in and settle
+      tl.fromTo("#card-post .card-in", { y: -140, opacity: 0, rotation: -2 }, { y: 0, opacity: 1, rotation: 0, duration: 0.5, ease: "back.out(1.6)" }, 4);
+      tl.fromTo("#card-letter .card-in", { y: -140, opacity: 0, rotation: -2 }, { y: 0, opacity: 1, rotation: 0, duration: 0.5, ease: "back.out(1.6)" }, 13.5);
+      tl.fromTo("#card-bill .card-in", { y: -140, opacity: 0, rotation: -2 }, { y: 0, opacity: 1, rotation: 0, duration: 0.5, ease: "back.out(1.6)" }, 17.2);
+      tl.fromTo("#card-bank .card-in", { y: -140, opacity: 0, rotation: -2 }, { y: 0, opacity: 1, rotation: 0, duration: 0.5, ease: "back.out(1.6)" }, 23.6);
+      tl.fromTo("#card-deal .card-in", { y: -140, opacity: 0, rotation: -2 }, { y: 0, opacity: 1, rotation: 0, duration: 0.5, ease: "back.out(1.6)" }, 29.6);
+      tl.fromTo("#card-end .card-in", { y: -140, opacity: 0, rotation: -2 }, { y: 0, opacity: 1, rotation: 0, duration: 0.5, ease: "back.out(1.6)" }, 38.1);
+      tl.fromTo("#post-2", { opacity: 0, y: 30 }, { opacity: 1, y: 0, duration: 0.35, ease: "power2.out" }, 6.2);
+      window.__timelines["hud"] = tl;
+    })();
+  </script>
+</template>

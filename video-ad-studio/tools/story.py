@@ -242,8 +242,8 @@ html, body {{ width: {W}px; height: {H}px; overflow: hidden; background: #000; }
 .layer {{ position: absolute; inset: 0; pointer-events: none; }}
 .cap {{ position: absolute; left: 90px; right: 90px; top: 1000px; text-align: center; color: #fff;
   font-weight: 800; line-height: 1.35; letter-spacing: 0.02em;
-  -webkit-text-stroke: 7px rgba(0,0,0,.75); paint-order: stroke fill;
-  text-shadow: 0 0 12px rgba(0,0,0,.8), 0 4px 8px rgba(0,0,0,.9); }}
+  /* 縁取り（text-stroke）は Noto の字形の継ぎ目が線になって出るので使わない（上司FB 10/02）。影だけで読ませる */
+  text-shadow: 0 0 4px rgba(0,0,0,.95), 0 0 14px rgba(0,0,0,.85), 0 4px 10px rgba(0,0,0,.9), 0 0 30px rgba(0,0,0,.6); }}
 .ln {{ white-space: nowrap; }}
 .y {{ color: #FFE14D; }}
 .r {{ color: #FF3B30; }}

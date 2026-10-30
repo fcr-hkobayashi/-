@@ -1,0 +1,52 @@
+<!doctype html>
+<html lang="ja" data-composition-variables='[{"id": "artStyle", "type": "enum", "label": "絵柄", "default": "toy", "options": [{"value": "toy", "label": "トイ風（丸み）"}, {"value": "block", "label": "角ばった3D"}]}, {"id": "outline", "type": "boolean", "label": "輪郭線", "default": true}, {"id": "outlineWidth", "type": "number", "label": "輪郭線の太さ", "default": 1, "min": 0, "max": 2, "step": 0.1, "unit": "倍"}, {"id": "vignette", "type": "number", "label": "画面ふちの暗さ", "default": 0.35, "min": 0, "max": 1, "step": 0.05}, {"id": "phoneGlow", "type": "number", "label": "スマホ画面の明るさ", "default": 0.4, "min": 0, "max": 1, "step": 0.05}, {"id": "quality", "type": "enum", "label": "3Dの画質", "default": "high", "options": [{"value": "high", "label": "高画質（2倍で描く）"}, {"value": "standard", "label": "標準（書き出しが速い）"}]}, {"id": "hoodieColor", "type": "color", "label": "服の色", "default": "#39507a"}, {"id": "faceShape", "type": "enum", "label": "顔の形", "default": "square", "options": [{"value": "square", "label": "四角（角丸）"}, {"value": "round", "label": "丸"}]}, {"id": "hoodieStrings", "type": "boolean", "label": "パーカーのひも", "default": true}, {"id": "pantsColor", "type": "color", "label": "ズボンの色", "default": "#5a5f68"}, {"id": "hairColor", "type": "color", "label": "髪の色", "default": "#3a2a20"}, {"id": "skinColor", "type": "color", "label": "肌の色", "default": "#f1c7a1"}, {"id": "walkSpeed", "type": "number", "label": "歩く速さ", "default": 1, "min": 0.6, "max": 1.4, "step": 0.05, "unit": "倍"}, {"id": "cameraDistance", "type": "number", "label": "カメラの距離", "default": 1, "min": 0.8, "max": 1.4, "step": 0.05, "unit": "倍"}, {"id": "brightness", "type": "number", "label": "明るさ", "default": 1, "min": 0.7, "max": 1.4, "step": 0.05, "unit": "倍"}, {"id": "moodStrength", "type": "number", "label": "つらい場面の赤み", "default": 0.55, "min": 0, "max": 1, "step": 0.05}, {"id": "accentColor", "type": "color", "label": "章ラベルの色", "default": "#ffd36a"}, {"id": "captionSize", "type": "number", "label": "字幕の大きさ", "default": 84, "min": 64, "max": 100, "step": 2, "unit": "px"}]'>
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=1080, height=1920" />
+    <script src="https://cdn.jsdelivr.net/npm/gsap@3.14.2/dist/gsap.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/three@0.149.0/build/three.min.js"></script>
+    <style>
+      * { margin: 0; padding: 0; box-sizing: border-box; }
+      html, body { margin: 0; width: 1080px; height: 1920px; overflow: hidden; background: #101a33; }
+      #root { width: 100%; height: 100%; }
+    </style>
+  </head>
+  <body>
+    <div data-hf-id="hf-hj9e" id="root" data-composition-id="main" data-start="0" data-duration="42" data-width="1080" data-height="1920">
+      <div data-hf-id="hf-z43t" id="world" data-composition-id="world" data-composition-src="compositions/world.html"
+        data-start="0" data-duration="42" data-track-index="1" data-track-kind="graphics"
+        data-width="1080" data-height="1920" style="z-index:1"></div>
+      <div data-hf-id="hf-eopy" id="hud" data-composition-id="hud" data-composition-src="compositions/hud.html"
+        data-start="0" data-duration="42" data-track-index="2" data-track-kind="graphics"
+        data-width="1080" data-height="1920" style="z-index:2"></div>
+      <div data-hf-id="hf-9lyq" id="captions" data-composition-id="captions" data-composition-src="compositions/captions.html"
+        data-start="0" data-duration="42" data-track-index="5" data-track-kind="captions"
+        data-width="1080" data-height="1920" style="z-index:3"></div>
+      <audio data-hf-id="hf-i1x9" id="sfx-start" src="assets/sfx/whoosh.mp3" data-start="3.08" data-duration="0.57" data-track-index="6" data-volume="0.45"></audio>
+      <audio data-hf-id="hf-eglj" id="sfx-chap-0" src="assets/sfx/whoosh-short.mp3" data-start="9.38" data-duration="0.57" data-track-index="6" data-volume="0.35"></audio>
+      <audio data-hf-id="hf-rij3" id="sfx-chap-1" src="assets/sfx/whoosh.mp3" data-start="16.38" data-duration="0.57" data-track-index="6" data-volume="0.35"></audio>
+      <audio data-hf-id="hf-j693" id="sfx-chap-2" src="assets/sfx/whoosh-short.mp3" data-start="22.88" data-duration="0.57" data-track-index="6" data-volume="0.35"></audio>
+      <audio data-hf-id="hf-6u45" id="sfx-chap-3" src="assets/sfx/whoosh.mp3" data-start="28.88" data-duration="0.57" data-track-index="6" data-volume="0.35"></audio>
+      <audio data-hf-id="hf-nsfs" id="sfx-chap-4" src="assets/sfx/whoosh-short.mp3" data-start="35.38" data-duration="0.57" data-track-index="6" data-volume="0.35"></audio>
+      <audio data-hf-id="hf-0f4l" id="sfx-card-post" src="assets/sfx/key-press.mp3" data-start="4.05" data-duration="0.3" data-track-index="7" data-volume="0.45"></audio>
+      <audio data-hf-id="hf-gqe3" id="sfx-card-letter" src="assets/sfx/whoosh-short.mp3" data-start="13.55" data-duration="0.57" data-track-index="7" data-volume="0.45"></audio>
+      <audio data-hf-id="hf-hia4" id="sfx-card-bill" src="assets/sfx/impact-bass-1.mp3" data-start="17.25" data-duration="2.1" data-track-index="7" data-volume="0.6"></audio>
+      <audio data-hf-id="hf-rbm0" id="sfx-card-bank" src="assets/sfx/pop.mp3" data-start="23.65" data-duration="0.72" data-track-index="7" data-volume="0.45"></audio>
+      <audio data-hf-id="hf-kmkm" id="sfx-card-deal" src="assets/sfx/pop.mp3" data-start="29.65" data-duration="0.72" data-track-index="7" data-volume="0.45"></audio>
+      <audio data-hf-id="hf-8x5w" id="sfx-card-end" src="assets/sfx/pop.mp3" data-start="38.15" data-duration="0.72" data-track-index="7" data-volume="0.45"></audio>
+      <audio data-hf-id="hf-oxxu" id="sfx-post2" src="assets/sfx/key-press.mp3" data-start="6.25" data-duration="0.3" data-track-index="7" data-volume="0.45"></audio>
+      <audio data-hf-id="hf-cqta" id="sfx-zero" src="assets/sfx/pop.mp3" data-start="32.25" data-duration="0.72" data-track-index="7" data-volume="0.4"></audio>
+    </div>
+    <script>
+      // The video's adjustable values: the 3D reads window.__REEL_VARS, the text reads CSS variables.
+      const vars = (window.__hyperframes && window.__hyperframes.getVariables && window.__hyperframes.getVariables()) || {};
+      window.__REEL_VARS = vars;
+      const rs = document.documentElement.style;
+      if (vars.accentColor) rs.setProperty("--accent", vars.accentColor);
+      if (vars.captionSize) rs.setProperty("--cap-size", vars.captionSize + "px");
+      if (vars.moodStrength !== undefined) rs.setProperty("--mood", vars.moodStrength);
+      if (vars.vignette !== undefined) rs.setProperty("--vig", vars.vignette);
+      window.__timelines["main"] = gsap.timeline({ paused: true });
+    </script>
+  </body>
+</html>

@@ -1,0 +1,582 @@
+<template>
+  <style>
+    #root { position: absolute; inset: 0; }
+    #world-cv { position: absolute; left: 0; top: 0; width: 1080px; height: 1920px; }
+  </style>
+  <div data-hf-id="hf-bue5" id="root" data-composition-id="world" data-width="1080" data-height="1920">
+    <canvas data-hf-id="hf-2wrt" id="world-cv" data-layout-ignore></canvas>
+  </div>
+  <script>
+    (() => {
+      // Street and bedroom with one original character, in two art styles.
+      // Shared by template-story / template-popout: the build replaces the @DUR, @SCHEDULE and @ITEMS markers below.
+      // Every adjustable value comes from window.__REEL_VARS (the video's variables, set in index.html).
+      const W = 1080, H = 1920, DUR = /*@DUR*/42;
+      const T = THREE;
+      const DEF = { artStyle: "toy", quality: "high", outline: true, hoodieColor: "#39507a", pantsColor: "#5a5f68",
+        hairColor: "#3a2a20", skinColor: "#f1c7a1", walkSpeed: 1, cameraDistance: 1, brightness: 1, outlineWidth: 1, phoneGlow: 0.4, hoodieStrings: true, faceShape: "square" };
+      const V = () => Object.assign({}, DEF, window.__REEL_VARS || {});
+
+      const cv = document.querySelector("#world-cv");
+      const renderer = new T.WebGLRenderer({ canvas: cv, antialias: true, preserveDrawingBuffer: true });
+      const SS = V().quality === "standard" ? 1 : 2;
+      renderer.setPixelRatio(SS);
+      renderer.setSize(W, H, false);
+      renderer.shadowMap.enabled = true;
+      renderer.shadowMap.type = T.PCFSoftShadowMap;
+      renderer.outputEncoding = T.sRGBEncoding;
+      renderer.toneMapping = T.ACESFilmicToneMapping;
+      const scene = new T.Scene();
+      const camera = new T.PerspectiveCamera(42, W / H, 0.1, 200);
+
+      // ---------- materials: every surface has a plain and a cel-shaded version ----------
+      const grad = new T.DataTexture(new Uint8Array([38, 125, 255]), 3, 1, T.RedFormat);
+      grad.minFilter = grad.magFilter = T.NearestFilter;
+      grad.needsUpdate = true;
+      const swaps = [];
+      function mat(c, o = {}) {
+        const std = new T.MeshStandardMaterial({ color: c, roughness: 0.8, flatShading: true, ...o });
+        const toon = new T.MeshToonMaterial({ color: c, gradientMap: grad, ...o });
+        return { std, toon, both: [std, toon] };
+      }
+      // outlines: boxes grow by a fixed margin; round parts are pushed out along their normals, so the line is even
+      const OL_COLOR = 0x2b241e;
+      const olMat = new T.MeshBasicMaterial({ color: OL_COLOR, side: T.BackSide });
+      const olRound = new T.ShaderMaterial({
+        uniforms: { thick: { value: 0.012 }, color: { value: new T.Color(OL_COLOR) } },
+        vertexShader: "uniform float thick; void main(){ vec3 p = position + normal * thick; gl_Position = projectionMatrix * modelViewMatrix * vec4(p, 1.0); }",
+        fragmentShader: "uniform vec3 color; void main(){ gl_FragColor = vec4(color, 1.0); }",
+        side: T.BackSide,
+      });
+      const outlines = [];
+      function addOutline(mesh, dims) {
+        const o = new T.Mesh(mesh.geometry, dims ? olMat : olRound);
+        o.userData.dims = dims;
+        o.castShadow = false;
+        mesh.add(o);
+        outlines.push(o);
+      }
+      function box(w, h, d, m, x = 0, y = 0, z = 0, parent = scene, opt = {}) {
+        const b = new T.Mesh(new T.BoxGeometry(w, h, d), m.std);
+        b.position.set(x, y, z);
+        b.castShadow = opt.shadow ?? true;
+        b.receiveShadow = true;
+        parent.add(b);
+        swaps.push({ mesh: b, m });
+        if (opt.ol) addOutline(b, [w, h, d]);
+        return b;
+      }
+      function round(geo, m, x, y, z, parent, r, opt = {}) {
+        const b = new T.Mesh(geo, m.std);
+        b.position.set(x, y, z);
+        b.castShadow = true;
+        b.receiveShadow = true;
+        if (opt.scale) b.scale.set(...opt.scale);
+        parent.add(b);
+        swaps.push({ mesh: b, m });
+        if (opt.ol !== false) addOutline(b, null);
+        return b;
+      }
+
+      // a box with rounded edges; normals point away from the inner core so outlines stay closed
+      function rbox(w, h, d, r, seg = 8) {
+        const g = new T.BoxGeometry(w, h, d, seg, seg, seg);
+        const pos = g.attributes.position, nor = g.attributes.normal;
+        const ix = w / 2 - r, iy = h / 2 - r, iz = d / 2 - r, v = new T.Vector3(), c = new T.Vector3();
+        for (let k = 0; k < pos.count; k++) {
+          v.fromBufferAttribute(pos, k);
+          c.set(Math.max(-ix, Math.min(ix, v.x)), Math.max(-iy, Math.min(iy, v.y)), Math.max(-iz, Math.min(iz, v.z)));
+          v.sub(c).normalize();
+          nor.setXYZ(k, v.x, v.y, v.z);
+          pos.setXYZ(k, c.x + v.x * r, c.y + v.y * r, c.z + v.z * r);
+        }
+        return g;
+      }
+      // ---------- helpers ----------
+      let seed = 7;
+      const rnd = () => ((seed = (seed * 16807) % 2147483647) / 2147483647);
+      const clamp = (x, a, b) => Math.max(a, Math.min(b, x));
+      const lerp = (a, b, k) => a + (b - a) * k;
+      const ease = (k) => (k < 0.5 ? 2 * k * k : 1 - Math.pow(-2 * k + 2, 2) / 2);
+      const ramp = (t, a, b) => ease(clamp((t - a) / (b - a), 0, 1));
+
+      // ---------- lights ----------
+      const hemi = new T.HemisphereLight(0xffffff, 0x445566, 0.6);
+      scene.add(hemi);
+      const sun = new T.DirectionalLight(0xffffff, 1);
+      sun.castShadow = true;
+      sun.shadow.mapSize.set(4096, 4096);
+      sun.shadow.bias = -0.0004;
+      Object.assign(sun.shadow.camera, { left: -14, right: 14, top: 14, bottom: -14, near: 1, far: 60 });
+      scene.add(sun, sun.target);
+      const rim = new T.DirectionalLight(0x9fc8ff, 0.35);
+      scene.add(rim, rim.target);
+      const lampLight = new T.PointLight(0xffb36b, 0, 9, 1.6);
+      scene.add(lampLight);
+      const phoneLight = new T.PointLight(0xbfdcff, 0, 1.4, 2);
+      scene.add(phoneLight);
+
+      // ---------- street (around the origin) ----------
+      const winMats = [], lampMats = [];
+      box(120, 0.2, 40, mat(0x6f8f5c), 0, -0.1, 0, scene, { shadow: false });
+      box(120, 0.12, 4.6, mat(0xc4c6c9), 0, 0.02, -0.2, scene, { shadow: false });
+      box(120, 0.1, 7, mat(0x4a4e55), 0, 0.01, 5.6, scene, { shadow: false });
+      for (let x = -56; x < 56; x += 4) box(1.8, 0.02, 0.18, mat(0xe8e2c8), x, 0.07, 5.6, scene, { shadow: false });
+      box(120, 0.22, 0.2, mat(0x8e9298), 0, 0.12, 2.1, scene, { shadow: false });
+      for (let i = -9; i <= 9; i++) {
+        const w = 5.2 + rnd() * 1.4, h = 4 + rnd() * 9, x = i * 6.4;
+        const col = [0xd6cbbd, 0xc2b6a8, 0xe0d6c8, 0xb4bcc4, 0xd4bea6][Math.floor(rnd() * 5)];
+        box(w, h, 4, mat(col), x, h / 2, -4.6, scene, { ol: true });
+        box(w + 0.2, 0.3, 4.2, mat(0x6e5a4a), x, h + 0.15, -4.6, scene, { ol: true });
+        for (let fy = 1.6; fy < h - 0.8; fy += 1.6)
+          for (let fx = -w / 2 + 0.9; fx < w / 2 - 0.5; fx += 1.4) {
+            const m = mat(0x2b3542, { emissive: 0xffd28a, emissiveIntensity: 0 });
+            if (rnd() < 0.55) winMats.push(m);
+            box(0.8, 0.9, 0.06, m, x + fx, fy, -2.57, scene, { shadow: false });
+          }
+        box(1, 2, 0.08, mat(0x5b4636), x + 1.2, 1, -2.56, scene, { shadow: false });
+      }
+      for (let x = -42; x <= 42; x += 9) {
+        box(0.12, 3.6, 0.12, mat(0x3a3f45), x, 1.8, -2.2, scene, { ol: true });
+        const m = mat(0xfff3d6, { emissive: 0xffd9a0, emissiveIntensity: 0 });
+        lampMats.push(m);
+        box(0.5, 0.18, 0.4, m, x, 3.62, -2.0, scene, { ol: true });
+      }
+      const lampPts = [];
+      for (const x of [-6, 3, 12]) {
+        const p = new T.PointLight(0xffc98a, 0, 10, 1.5);
+        p.position.set(x, 3.3, -1.5);
+        scene.add(p);
+        lampPts.push(p);
+      }
+      const MAIL = new T.Vector3(5.6, 0, -1.9);
+      box(0.6, 1.1, 0.4, mat(0xc0392b), MAIL.x, 0.95, MAIL.z, scene, { ol: true });
+      box(0.12, 0.5, 0.12, mat(0x3a3f45), MAIL.x, 0.25, MAIL.z);
+      box(0.4, 0.04, 0.05, mat(0x222222), MAIL.x, 1.25, MAIL.z + 0.21, scene, { shadow: false });
+
+      // ---------- bedroom (x = 100) ----------
+      const RX = 100;
+      box(8, 0.2, 8, mat(0x9b7653), RX, -0.1, 0, scene, { shadow: false });
+      box(8, 4, 0.2, mat(0xe2dccf), RX, 2, -4, scene, { shadow: false });
+      box(0.2, 4, 8, mat(0xd6cfc1), RX - 4, 2, 0, scene, { shadow: false });
+      box(0.2, 4, 8, mat(0xd6cfc1), RX + 4, 2, 0, scene, { shadow: false });
+      const pane = mat(0x1d2b45, { emissive: 0x23395f, emissiveIntensity: 0.5 });
+      box(1.8, 1.4, 0.05, mat(0xf2efe9), RX + 1.8, 2.3, -3.88, scene, { shadow: false, ol: true });
+      box(1.6, 1.2, 0.05, pane, RX + 1.8, 2.3, -3.85, scene, { shadow: false });
+      box(2.2, 0.45, 1.6, mat(0x6b4b35), RX - 0.6, 0.22, -1.2, scene, { ol: true });
+      box(2.1, 0.22, 1.5, mat(0xeae6df), RX - 0.6, 0.56, -1.2, scene, { ol: true });
+      box(1.6, 0.16, 1.3, mat(0x5f7fae), RX - 0.4, 0.72, -1.0, scene, { ol: true });
+      box(0.6, 0.16, 0.9, mat(0xffffff), RX - 1.35, 0.72, -1.2, scene, { ol: true });
+      box(1.4, 0.08, 0.7, mat(0x8a6a4f), RX + 2.4, 0.9, -3.2, scene, { ol: true });
+      box(0.08, 0.9, 0.08, mat(0x5a4636), RX + 1.8, 0.45, -3.45);
+      box(0.08, 0.9, 0.08, mat(0x5a4636), RX + 3.0, 0.45, -3.45);
+      const lampShade = mat(0xfff0d0, { emissive: 0xffc070, emissiveIntensity: 0 });
+      box(0.3, 0.3, 0.3, lampShade, RX + 2.8, 1.12, -3.2, scene, { ol: true });
+      box(2.6, 0.04, 1.8, mat(0xb6a48a), RX + 0.6, 0.01, 0.6, scene, { shadow: false });
+
+      // ---------- the character: shared materials, two body builds ----------
+      const cm = { skin: mat(0xf1c7a1), hair: mat(0x3a2a20), hood: mat(0x39507a), hood2: mat(0x2f4366), pants: mat(0x5a5f68),
+        shoe: mat(0x1e1e1e), eye: mat(0x161616), white: mat(0xffffff), cheek: mat(0xf09a9a), mouth: mat(0x9b4d3c), sole: mat(0xf2f2f2), cord: mat(0xefe9dd) };
+      const screen = mat(0xcfe4f7, { emissive: 0xcfe4f7, emissiveIntensity: 0.5 });
+      function props(armR) {
+        const phone = new T.Group(); armR.joint.add(phone);
+        box(0.1, 0.18, 0.025, mat(0x111111), 0, -0.36, 0.09, phone, { shadow: false, ol: true });
+        box(0.085, 0.15, 0.005, screen, 0, -0.36, 0.105, phone, { shadow: false });
+        const paper = new T.Group(); armR.joint.add(paper);
+        box(0.42, 0.3, 0.01, mat(0xf7f4ee), -0.18, -0.38, 0.1, paper, { shadow: false, ol: true });
+        box(0.3, 0.02, 0.012, mat(0x9c2b2b), -0.18, -0.28, 0.106, paper, { shadow: false });
+        return { phone, paper };
+      }
+      function blockRig() {
+        const C = new T.Group(); scene.add(C);
+        const hips = new T.Group(); C.add(hips);
+        function limb(parent, x, y, w, len, m, len2, w2) {
+          const top = new T.Group(); top.position.set(x, y, 0); parent.add(top);
+          box(w, len, w, m, 0, -len / 2, 0, top, { ol: true });
+          const joint = new T.Group(); joint.position.set(0, -len, 0); top.add(joint);
+          box(w2, len2, w2, m, 0, -len2 / 2, 0, joint, { ol: true });
+          return { top, joint };
+        }
+        const legL = limb(hips, -0.15, 0, 0.21, 0.46, cm.pants, 0.44, 0.19);
+        const legR = limb(hips, 0.15, 0, 0.21, 0.46, cm.pants, 0.44, 0.19);
+        box(0.22, 0.1, 0.34, cm.shoe, 0, -0.47, 0.05, legL.joint, { ol: true });
+        box(0.22, 0.1, 0.34, cm.shoe, 0, -0.47, 0.05, legR.joint, { ol: true });
+        const torso = new T.Group(); hips.add(torso);
+        box(0.58, 0.66, 0.34, cm.hood, 0, 0.33, 0, torso, { ol: true });
+        box(0.6, 0.12, 0.36, cm.hood2, 0, 0.02, 0, torso);
+        const armL = limb(torso, -0.37, 0.6, 0.16, 0.34, cm.hood, 0.3, 0.15);
+        const armR = limb(torso, 0.37, 0.6, 0.16, 0.34, cm.hood, 0.3, 0.15);
+        box(0.15, 0.14, 0.15, cm.skin, 0, -0.36, 0, armL.joint);
+        box(0.15, 0.14, 0.15, cm.skin, 0, -0.36, 0, armR.joint);
+        const neck = new T.Group(); neck.position.set(0, 0.68, 0); torso.add(neck);
+        box(0.48, 0.46, 0.44, cm.skin, 0, 0.3, 0, neck, { ol: true });
+        box(0.52, 0.16, 0.48, cm.hair, 0, 0.55, -0.01, neck, { ol: true });
+        box(0.52, 0.32, 0.12, cm.hair, 0, 0.4, -0.2, neck);
+        box(0.08, 0.2, 0.42, cm.hair, -0.25, 0.42, -0.01, neck);
+        box(0.08, 0.2, 0.42, cm.hair, 0.25, 0.42, -0.01, neck);
+        box(0.06, 0.08, 0.02, cm.eye, -0.1, 0.32, 0.225, neck, { shadow: false });
+        box(0.06, 0.08, 0.02, cm.eye, 0.1, 0.32, 0.225, neck, { shadow: false });
+        box(0.12, 0.025, 0.02, cm.mouth, 0, 0.18, 0.225, neck, { shadow: false });
+        return { C, hips, legL, legR, torso, armL, armR, neck, hipY: 0.95, sitY: 0.62, ...props(armR) };
+      }
+      const toyStrings = [];
+      const toyHeads = {};
+      function toyRig() {
+        // a soft, slightly big-headed toy figure
+        const C = new T.Group(); scene.add(C);
+        const hips = new T.Group(); C.add(hips);
+        const cap = (r, len) => new T.CapsuleGeometry(r, len, 6, 14);
+        const sph = (r) => new T.SphereGeometry(r, 28, 20);
+        function limb(parent, x, y, r, len, m, len2, r2) {
+          const top = new T.Group(); top.position.set(x, y, 0); parent.add(top);
+          round(cap(r, len), m, 0, -len / 2, 0, top, r);
+          const joint = new T.Group(); joint.position.set(0, -len, 0); top.add(joint);
+          round(cap(r2, len2), m, 0, -len2 / 2, 0, joint, r2);
+          return { top, joint };
+        }
+        const legL = limb(hips, -0.13, 0, 0.1, 0.32, cm.pants, 0.3, 0.095);
+        const legR = limb(hips, 0.13, 0, 0.1, 0.32, cm.pants, 0.3, 0.095);
+        for (const L of [legL, legR]) {
+          round(sph(0.13), cm.shoe, 0, -0.42, 0.06, L.joint, 0.12, { scale: [0.95, 0.6, 1.35] });
+          round(sph(0.13), cm.sole, 0, -0.47, 0.06, L.joint, 0.12, { scale: [0.9, 0.18, 1.3], ol: false });
+        }
+        const torso = new T.Group(); hips.add(torso);
+        round(cap(0.27, 0.22), cm.hood, 0, 0.3, 0, torso, 0.24, { scale: [1, 1, 0.78] });
+        // hoodie: a collar ring, the hood resting behind the neck, thin drawstrings, a front pocket
+        const collar = round(new T.TorusGeometry(0.15, 0.055, 10, 24), cm.hood2, 0, 0.6, -0.01, torso, 0.05, { ol: false });
+        collar.rotation.x = Math.PI / 2;
+        round(sph(0.2), cm.hood2, 0, 0.62, -0.19, torso, 0.18, { scale: [1.0, 0.7, 0.55] });
+        // drawstrings come out under the collar and follow the chest down
+        for (const sx of [-1, 1]) {
+          const pts = [[0.045, 0.57, 0.19], [0.052, 0.52, 0.212], [0.058, 0.45, 0.226], [0.06, 0.39, 0.226]]
+            .map(([x, y, z]) => new T.Vector3(x * sx, y, z));
+          const tube = new T.TubeGeometry(new T.CatmullRomCurve3(pts), 20, 0.011, 8, false);
+          toyStrings.push(round(tube, cm.cord, 0, 0, 0, torso, 0.01, { ol: false }));
+          toyStrings.push(round(sph(0.016), cm.cord, 0.06 * sx, 0.382, 0.226, torso, 0.015, { ol: false, scale: [1, 1.35, 1] }));
+        }
+        const pocket = round(cap(0.07, 0.2), cm.hood2, 0, 0.14, 0.19, torso, 0.06, { ol: false, scale: [1, 1, 0.45] });
+        pocket.rotation.z = Math.PI / 2;
+        const armL = limb(torso, -0.33, 0.55, 0.085, 0.24, cm.hood, 0.22, 0.08);
+        const armR = limb(torso, 0.33, 0.55, 0.085, 0.24, cm.hood, 0.22, 0.08);
+        round(sph(0.085), cm.skin, 0, -0.34, 0, armL.joint, 0.08);
+        round(sph(0.085), cm.skin, 0, -0.34, 0, armR.joint, 0.08);
+        const neck = new T.Group(); neck.position.set(0, 0.62, 0); torso.add(neck);
+        // two heads: a round one and a soft square one, chosen by the faceShape variable
+        const headR = new T.Group(); neck.add(headR);
+        const headS = new T.Group(); neck.add(headS);
+        round(sph(0.34), cm.skin, 0, 0.33, 0, headR, 0.32, { scale: [1, 0.96, 0.95] });
+        round(sph(0.36), cm.hair, 0, 0.42, -0.04, headR, 0.34, { scale: [1.0, 0.82, 0.98] });
+        round(sph(0.2), cm.hair, -0.12, 0.5, 0.2, headR, 0.18, { scale: [1.1, 0.5, 0.6], ol: false });
+        round(sph(0.2), cm.hair, 0.13, 0.5, 0.2, headR, 0.18, { scale: [1.0, 0.45, 0.55], ol: false });
+        for (const sx of [-1, 1]) {
+          round(sph(0.045), cm.eye, 0.11 * sx, 0.32, 0.31, headR, 0.04, { scale: [0.85, 1.25, 0.5], ol: false });
+          round(sph(0.013), cm.white, 0.11 * sx + 0.015, 0.345, 0.335, headR, 0.01, { ol: false });
+          round(sph(0.05), cm.cheek, 0.19 * sx, 0.24, 0.27, headR, 0.04, { scale: [1, 0.55, 0.3], ol: false });
+          round(sph(0.07), cm.skin, 0.34 * sx, 0.31, 0, headR, 0.06, { scale: [0.5, 1, 0.8] });
+        }
+        const mouth = round(cap(0.012, 0.05), cm.mouth, 0, 0.2, 0.322, headR, 0.01, { ol: false });
+        mouth.rotation.z = Math.PI / 2;
+        round(rbox(0.6, 0.56, 0.54, 0.13), cm.skin, 0, 0.33, 0, headS, 0.3);
+        round(rbox(0.64, 0.2, 0.58, 0.09), cm.hair, 0, 0.57, -0.01, headS, 0.3);
+        round(rbox(0.64, 0.4, 0.16, 0.07), cm.hair, 0, 0.42, -0.22, headS, 0.3);
+        round(rbox(0.56, 0.1, 0.1, 0.045), cm.hair, 0, 0.5, 0.245, headS, 0.3, { ol: false });
+        for (const sx of [-1, 1]) {
+          round(sph(0.045), cm.eye, 0.12 * sx, 0.33, 0.262, headS, 0.04, { scale: [0.85, 1.25, 0.5], ol: false });
+          round(sph(0.013), cm.white, 0.12 * sx + 0.015, 0.355, 0.285, headS, 0.01, { ol: false });
+          round(sph(0.05), cm.cheek, 0.2 * sx, 0.24, 0.262, headS, 0.04, { scale: [1, 0.55, 0.3], ol: false });
+          round(rbox(0.06, 0.14, 0.12, 0.028), cm.skin, 0.318 * sx, 0.32, 0, headS, 0.3);
+        }
+        const mouthS = round(cap(0.012, 0.05), cm.mouth, 0, 0.2, 0.272, headS, 0.01, { ol: false });
+        mouthS.rotation.z = Math.PI / 2;
+        toyHeads.round = headR; toyHeads.square = headS;
+        return { C, hips, legL, legR, torso, armL, armR, neck, hipY: 0.8, sitY: 0.6, ...props(armR) };
+      }
+      const rigs = { block: blockRig(), toy: toyRig() };
+
+      // pose: every field optional
+      let curWalk = null;
+      function pose(R, p) {
+        const ph = p.walk ?? null;
+        curWalk = ph;
+        let tl = 0, tr = 0, kl = 0, kr = 0, al = 0, ar = 0, el = -0.15, er = -0.15, bob = 0;
+        if (ph !== null) {
+          const s = Math.sin(ph);
+          tl = -0.5 * s; tr = 0.5 * s;
+          kl = 0.9 * Math.max(0, Math.sin(ph + 1.4)); kr = 0.9 * Math.max(0, -Math.sin(ph + 1.4));
+          al = 0.45 * s; ar = -0.45 * s; el = -0.35; er = -0.35;
+          bob = 0.05 * Math.abs(Math.cos(ph));
+        }
+        const sit = p.sit ?? 0;
+        tl = lerp(tl, -1.45, sit); tr = lerp(tr, -1.45, sit);
+        kl = lerp(kl, 1.5, sit); kr = lerp(kr, 1.5, sit);
+        R.hips.position.y = lerp(R.hipY + bob, R.sitY, sit);
+        R.torso.rotation.x = p.slump ?? 0;
+        R.legL.top.rotation.x = tl; R.legR.top.rotation.x = tr;
+        R.legL.joint.rotation.x = kl; R.legR.joint.rotation.x = kr;
+        const ph1 = p.phone ?? 0, lt = p.letter ?? 0;
+        R.armR.top.rotation.x = lerp(lerp(ar, -0.85, ph1), -1.05, lt);
+        R.armR.joint.rotation.x = lerp(lerp(er, -1.45, ph1), -0.75, lt);
+        R.armR.top.rotation.z = lerp(0.06, -0.12, Math.max(ph1, lt));
+        R.armL.top.rotation.x = lerp(al, -1.0, lt);
+        R.armL.joint.rotation.x = lerp(el, -0.8, lt);
+        R.armL.top.rotation.z = lerp(-0.06, 0.22, lt);
+        R.neck.rotation.x = p.head ?? 0;
+        R.neck.rotation.y = p.look ?? 0;
+        R.phone.visible = ph1 > 0.5;
+        R.paper.visible = lt > 0.5;
+        R.C.position.set(p.x ?? 0, 0, p.z ?? 0);
+        R.C.rotation.y = p.face ?? 0;
+      }
+
+      // ---------- variables applied before each frame ----------
+      let lastStyle = null;
+      function applyVars(v) {
+        const style = v.artStyle === "block" ? "block" : "toy";
+        if (style !== lastStyle) {
+          swaps.forEach(({ mesh, m }) => (mesh.material = style === "toy" ? m.toon : m.std));
+          rigs.block.C.visible = style === "block";
+          rigs.toy.C.visible = style === "toy";
+          lastStyle = style;
+        }
+        const w = v.outline ? v.outlineWidth : 0;
+        olRound.uniforms.thick.value = 0.011 * w;
+        outlines.forEach((o) => {
+          o.visible = w > 0;
+          const d = o.userData.dims;
+          if (d) o.scale.set(1 + (0.036 * w) / d[0], 1 + (0.036 * w) / d[1], 1 + (0.036 * w) / d[2]);
+        });
+        cm.hood.both.forEach((m) => m.color.set(v.hoodieColor));
+        cm.hood2.both.forEach((m) => m.color.set(v.hoodieColor).multiplyScalar(0.8));
+        cm.pants.both.forEach((m) => m.color.set(v.pantsColor));
+        cm.cord.both.forEach((m) => m.color.set(v.hoodieColor).lerp(new T.Color(0xffffff), 0.45));
+        toyStrings.forEach((m) => (m.visible = !!v.hoodieStrings));
+        toyHeads.round.visible = v.faceShape === "round";
+        toyHeads.square.visible = v.faceShape !== "round";
+        cm.hair.both.forEach((m) => m.color.set(v.hairColor));
+        cm.skin.both.forEach((m) => m.color.set(v.skinColor));
+        renderer.toneMappingExposure = (style === "toy" ? 0.88 : 1.05) * v.brightness;
+        return rigs[style];
+      }
+
+      // ---------- looks per time of day ----------
+      const LOOKS = {
+        night: { sky: 0x0b1428, hemi: 0.12, sun: 0x7f96c8, sunI: 0.2, win: 1.3, lamp: 1.7, lampPt: 0.9 },
+        dusk: { sky: 0xeaa27c, hemi: 0.55, sun: 0xffb27a, sunI: 1.0, win: 0.4, lamp: 0.6, lampPt: 0.4 },
+        gray: { sky: 0xb2bdc8, hemi: 0.8, sun: 0xe8eef4, sunI: 0.6, win: 0, lamp: 0, lampPt: 0 },
+        eve: { sky: 0x34405e, hemi: 0.38, sun: 0xf2a679, sunI: 0.5, win: 1.0, lamp: 1.3, lampPt: 1.1 },
+        room: { sky: 0x101a33, hemi: 0.2, sun: 0x8fa6d6, sunI: 0.18, win: 0, lamp: 0, lampPt: 0 },
+      };
+      const setE = (m, k) => m.both.forEach((x) => (x.emissiveIntensity = k));
+      function setLook(L, roomLamp = 0, phoneGlow = 0) {
+        scene.background = new T.Color(L.sky);
+        scene.fog = new T.Fog(L.sky, 22, 70);
+        hemi.intensity = L.hemi;
+        sun.color.setHex(L.sun); sun.intensity = L.sunI;
+        winMats.forEach((m) => setE(m, L.win));
+        lampMats.forEach((m) => setE(m, L.lamp));
+        lampPts.forEach((p) => (p.intensity = L.lampPt));
+        setE(lampShade, roomLamp * 1.5);
+        lampLight.intensity = roomLamp * 1.6;
+        lampLight.position.set(RX + 2.8, 1.5, -2.6);
+        // the screen is always on: one steady level everywhere, set by the phoneGlow variable
+        const pg = V().phoneGlow;
+        phoneLight.intensity = phoneGlow > 0 ? 0.6 * pg : 0;
+        setE(screen, 0.25 + 0.6 * pg);
+      }
+      let DIST = 1;
+      function aim(px, py, pz, tx, ty, tz) {
+        camera.position.set(tx + (px - tx) * DIST, ty + (py - ty) * DIST, tz + (pz - tz) * DIST);
+        camera.lookAt(tx, ty, tz);
+        rim.position.set(tx - (px - tx), ty + 3, tz - (pz - tz));
+        rim.target.position.set(tx, ty, tz);
+      }
+      function sunAt(x, y, z, tx, tz) { sun.position.set(x, y, z); sun.target.position.set(tx, 0, tz); }
+
+      // ---------- shots ----------
+      // The build writes SCHEDULE: one entry per stretch of time, { at, until, shot, ...options }.
+      // Every shot gets local time lt (seconds since its own start) and its length len.
+      const SCHEDULE = /*@SCHEDULE*/[];
+      const ITEMS = /*@ITEMS*/[];
+      let WALK = 0;
+      const look = (p, d) => LOOKS[p.look] || LOOKS[d];
+      const SHOTS = {
+        // walking at night, looking at the phone (side view)
+        "night-walk-phone": (lt, len, p, t) => {
+          const x = (p.x0 ?? -5) + 1.0 * lt;
+          setLook(look(p, "night"), 0, 0.9);
+          sunAt(x - 6, 12, 8, x, 0);
+          pose(R, { walk: t * WALK, phone: 1, head: 0.35, x, z: 0, face: Math.PI / 2 });
+          aim(x + 3.0 - 0.2 * Math.min(lt, 4), 1.6, 4.8, x - 0.6, 1.75, 0);
+        },
+        // sitting on the bed with the phone, camera eases in
+        "room-sit-phone": (lt, len, p) => {
+          const k = clamp(lt / len, 0, 1);
+          setLook(look(p, "room"), p.lamp ?? 0.25, 1.1);
+          sunAt(RX + 4, 8, 6, RX, 0);
+          pose(R, { sit: 1, phone: 1, head: 0.3 + 0.05 * Math.sin(lt * 2.2), slump: p.slump ?? 0.12, x: RX - 0.6, z: -0.35, face: 0 });
+          aim(RX - 0.3, lerp(1.75, 1.55, ease(k)), lerp(5.0, 4.0, ease(k)), RX - 0.6, 1.72, -0.4);
+        },
+        // close on the face while sitting (reactions)
+        "room-closeup": (lt, len, p) => {
+          const k = clamp(lt / len, 0, 1);
+          setLook(look(p, "room"), p.lamp ?? 0.4, 1.1);
+          sunAt(RX + 4, 8, 6, RX, 0);
+          pose(R, { sit: 1, phone: p.phone ?? 1, head: p.head ?? 0.15, slump: p.slump ?? 0.05, x: RX - 0.6, z: -0.35, face: 0 });
+          aim(RX - 0.45, 1.62, lerp(1.9, 1.6, ease(k)), RX - 0.6, 1.66, -0.35);
+        },
+        // walk along the street, stop at the red mailbox and take out a letter
+        "dusk-walk-letter": (lt, len, p, t) => {
+          const stopAt = 3.9;
+          const x = 0.4 + 1.08 * Math.min(lt, stopAt);
+          const stopped = lt >= stopAt;
+          const turn = ramp(lt, stopAt, stopAt + 0.5);
+          const ltr = ramp(lt, stopAt + 0.6, stopAt + 1.1);
+          setLook(look(p, "dusk"));
+          sunAt(x + 14, 5, 6, x, 0);
+          pose(R, { walk: stopped ? null : t * WALK, letter: ltr, head: 0.12 + 0.25 * ltr, x, z: lerp(0, -0.7, turn), face: lerp(Math.PI / 2, 2.62, turn) });
+          const push = ramp(lt, stopAt - 0.1, stopAt + 2.0);
+          aim(lerp(x, 6.6, push), lerp(1.7, 1.8, push), lerp(7.2, 4.0, push), lerp(x, 5.0, push), lerp(1.8, 1.75, push), lerp(0, -0.8, push));
+        },
+        // standing in the room, reading a letter
+        "room-stand-letter": (lt, len, p) => {
+          const k = clamp(lt / len, 0, 1);
+          setLook(look(p, "room"), p.lamp ?? 0.7);
+          sunAt(RX + 3, 6, 5, RX, 0);
+          pose(R, { letter: 1, head: 0.42, x: RX + 0.6, z: 0.3, face: -0.25, slump: 0.05 });
+          aim(lerp(RX + 1.6, RX + 1.3, k), 1.3, lerp(5.2, 4.4, k), RX + 0.55, 1.95, 0.2);
+        },
+        // slumped on the bed in the dark, phone glowing (seen from above)
+        "room-sit-slump": (lt, len, p) => {
+          const k = clamp(lt / len, 0, 1);
+          setLook(look(p, "room"), p.lamp ?? 0.05, 1.3);
+          sunAt(RX + 3, 6, 5, RX, 0);
+          pose(R, { sit: 1, phone: 1, head: 0.55, slump: 0.32, x: RX - 0.6, z: -0.35, face: 0.2 });
+          aim(lerp(RX + 2.0, RX + 1.6, k), lerp(2.5, 2.3, k), lerp(3.8, 3.2, k), RX - 0.6, 1.5, -0.4);
+        },
+        // walking along the street (side view from behind-left); look: gray / dusk / night / eve
+        "street-walk": (lt, len, p, t) => {
+          const x = (p.x0 ?? 8) + 0.85 * lt;
+          setLook(look(p, "gray"));
+          sunAt(x - 4, 14, 10, x, 0);
+          pose(R, { walk: t * WALK * 0.85, head: 0.15, x, z: 0.2, face: Math.PI / 2 });
+          aim(x - 5.2 + 0.2 * Math.min(lt, 6), 2.0, 2.6, x + 1.2, 1.7, 0.0);
+        },
+        // standing still at evening, the camera rises and pulls away
+        "eve-pullback": (lt, len, p, t) => {
+          const k = ramp(lt, 0, Math.max(0.5, len - 0.5));
+          const x = 13.5;
+          setLook(look(p, "eve"));
+          sunAt(x - 10, 6, 8, x, 0);
+          pose(R, { head: -0.15 + 0.02 * Math.sin(t * 1.5), look: 0.15, x, z: 0.3, face: 0.35 });
+          aim(lerp(x + 1.4, x + 3.5, k), lerp(1.6, 7.5, k), lerp(5.2, 13, k), x, lerp(1.85, 1.3, k), 0);
+        },
+        // walking straight at the camera along the pavement; the camera backs away at the same pace
+        "walk-toward": (lt, len, p, t) => {
+          const x = (p.x0 ?? -8) + 0.9 * lt;
+          setLook(look(p, "dusk"));
+          sunAt(x + 10, 9, 8, x, 0);
+          pose(R, { walk: t * WALK, phone: 0, head: 0.02, x, z: -0.2, face: Math.PI / 2 });
+          aim(x + 3.4, 1.42, 0.55, x, 1.32, -0.2);
+        },
+      };
+
+      // ---------- items that fly out of the hand at the camera (popout) ----------
+      const itemMeshes = {};
+      function textCard(lines, w, h, bg, fg) {
+        const c = document.createElement("canvas"); c.width = 512; c.height = Math.round(512 * h / w);
+        const g = c.getContext("2d");
+        g.fillStyle = bg; g.fillRect(0, 0, c.width, c.height);
+        g.fillStyle = fg; g.textAlign = "center"; g.textBaseline = "middle";
+        lines.forEach((l, i) => { g.font = (l.size || 44) + "px 'Noto Sans JP', sans-serif"; g.fillStyle = l.color || fg; g.fillText(l.t, c.width / 2, c.height * (i + 1) / (lines.length + 1)); });
+        const tex = new T.CanvasTexture(c); tex.encoding = T.sRGBEncoding;
+        return new T.MeshBasicMaterial({ map: tex });
+      }
+      function makeItem(it) {
+        const G = new T.Group(); scene.add(G); G.visible = false;
+        const col = it.color ? new T.Color(it.color).getHex() : null;
+        if (it.kind === "laptop") {
+          // seen from the front and a little above: the base tilts toward the camera, the lid stands up
+          const body = new T.Group(); body.rotation.x = 0.35; body.position.y = -0.2; G.add(body);
+          box(0.9, 0.05, 0.6, mat(col ?? 0xb9bfc7), 0, 0, 0, body, { ol: true });
+          box(0.8, 0.012, 0.42, mat(0x40464f), 0, 0.03, 0.04, body, { shadow: false });
+          const lid = new T.Group(); lid.position.set(0, 0.03, -0.29); lid.rotation.x = -0.28; body.add(lid);
+          box(0.9, 0.6, 0.03, mat(col ?? 0xb9bfc7), 0, 0.3, 0, lid, { ol: true });
+          const scr = new T.Mesh(new T.PlaneGeometry(0.8, 0.5), textCard(it.lines || [{ t: "ChatGPT", size: 64 }], 0.8, 0.5, "#f4f7fb", "#1f2328"));
+          scr.position.set(0, 0.3, 0.017); lid.add(scr);
+        } else if (it.kind === "mug") {
+          round(new T.CylinderGeometry(0.17, 0.15, 0.36, 28), mat(col ?? 0xf2efe8), 0, 0, 0, G, 0.16);
+          round(new T.TorusGeometry(0.09, 0.03, 10, 20), mat(col ?? 0xf2efe8), 0.18, 0, 0, G, 0.03);
+          round(new T.CylinderGeometry(0.15, 0.15, 0.02, 28), mat(0x6b4226), 0, 0.17, 0, G, 0.14, { ol: false });
+        } else if (it.kind === "notebook") {
+          box(0.62, 0.82, 0.07, mat(col ?? 0xf0b74a), 0, 0, 0, G, { ol: true });
+          box(0.58, 0.78, 0.072, mat(0xfbf8f1), 0.02, 0, 0, G, { shadow: false });
+          const lab = new T.Mesh(new T.PlaneGeometry(0.44, 0.22), textCard(it.lines || [{ t: "れんらくちょう", size: 54 }], 0.44, 0.22, "#ffffff", "#3a2a20"));
+          lab.position.set(0, 0.12, 0.037); G.add(lab);
+          G.children[1].position.z = -0.005;
+        } else if (it.kind === "card") {
+          const w = it.w ?? 0.62, h = it.h ?? 0.8;
+          box(w, h, 0.02, mat(0xffffff), 0, 0, 0, G, { ol: true });
+          const face = new T.Mesh(new T.PlaneGeometry(w * 0.94, h * 0.94), textCard(it.lines || [{ t: "?" }], w, h, it.bg || "#ffffff", it.fg || "#1f2328"));
+          face.position.z = 0.011; G.add(face);
+        } else {
+          // phone (default)
+          box(0.46, 0.9, 0.05, mat(col ?? 0x16181c), 0, 0, 0, G, { ol: true });
+          const scr = new T.Mesh(new T.PlaneGeometry(0.4, 0.8), textCard(it.lines || [{ t: "AI" }], 0.4, 0.8, "#eef3fa", "#1f2328"));
+          scr.position.z = 0.026; G.add(scr);
+        }
+        return G;
+      }
+      ITEMS.forEach((it, i) => (itemMeshes[i] = makeItem(it)));
+      const _h = new T.Vector3(), _f = new T.Vector3(), _a = new T.Vector3(), _b = new T.Vector3();
+      function updateItems(t) {
+        ITEMS.forEach((it, i) => {
+          const G = itemMeshes[i];
+          const lt = t - it.at, fly = it.fly ?? 0.45, hold = it.hold ?? 0.9, out = 0.3;
+          if (lt < 0 || lt > fly + hold + out) { G.visible = false; return; }
+          G.visible = true;
+          R.C.updateMatrixWorld(true);
+          R.armR.joint.getWorldPosition(_h);
+          camera.getWorldDirection(_f);
+          _a.copy(camera.position).addScaledVector(_f, it.dist ?? 2.1);           // the hero point: about 2/3 of the frame wide
+          _b.copy(camera.position).addScaledVector(_f, -0.4);                     // behind the camera
+          let s;
+          if (lt < fly) { const k = clamp(lt / fly, 0, 1); const e = 1 - Math.pow(1 - k, 3); G.position.lerpVectors(_h, _a, e); s = lerp(0.25, 1, e); G.rotation.set(0.6 * (1 - e), 3.0 * (1 - e), 0.4 * (1 - e)); }
+          else if (lt < fly + hold) { const k = (lt - fly) / hold; G.position.copy(_a); G.position.y += 0.03 * Math.sin(k * Math.PI); s = 1 + 0.06 * k; G.rotation.set(0.05 * Math.sin(k * 3), 0.25 * (k - 0.5), 0); }
+          else { const k = clamp((lt - fly - hold) / out, 0, 1); G.position.lerpVectors(_a, _b, k * k); s = 1.06 + k; G.rotation.set(0, -0.3 * k, 0); }
+          G.scale.setScalar(s * (it.size ?? 1));
+          G.quaternion.premultiply(camera.quaternion);
+        });
+      }
+
+      let R = null;
+      function render(t) {
+        const v = V();
+        R = applyVars(v);
+        DIST = v.cameraDistance;
+        WALK = 0.95 * v.walkSpeed * 2 * Math.PI;
+        const s = SCHEDULE.find((x) => t >= x.at && t < x.until) || SCHEDULE[SCHEDULE.length - 1];
+        (SHOTS[s.shot] || SHOTS["room-sit-phone"])(t - s.at, s.until - s.at, s, t);
+        // the phone light rides with the phone in the hand and breathes with each step
+        if (phoneLight.intensity > 0 && R.phone.visible) {
+          R.C.updateMatrixWorld(true);
+          const scr = R.phone.children[1];
+          scr.getWorldPosition(_p);
+          _n.set(0, 0, 1).applyQuaternion(scr.getWorldQuaternion(_q));
+          phoneLight.position.copy(_p).addScaledVector(_n, 0.07);
+          const k = curWalk !== null ? 1 + 0.15 * Math.sin(curWalk * 2) : 1 + 0.04 * Math.sin(t * 1.3);
+          phoneLight.intensity *= k;
+        } else phoneLight.intensity = 0;
+        updateItems(t);
+        renderer.render(scene, camera);
+      }
+      const _p = new T.Vector3(), _n = new T.Vector3(), _q = new T.Quaternion();
+
+      const tl = gsap.timeline({ paused: true });
+      const clock = { t: 0 };
+      tl.fromTo(clock, { t: 0 }, { t: DUR, duration: DUR, ease: "none", onUpdate: () => render(clock.t) }, 0);
+      render(0);
+      window.__timelines["world"] = tl;
+    })();
+  </script>
+</template>
+

@@ -12,6 +12,8 @@
   ad qa <name>                      書き出し後の自己チェック（output/qa_report.md）
   ad all <name> [--yes]             上をまとめて実行（未承認ならカット案で止まる）
   ad story <name> [--draft]         ナレーション＋Bロール型（shots.json から。基準の型1）
+  ad batch new|check|build <campaign> [--only ID,...] [--draft]
+                                    台本DB（batches/<campaign>/ の hooks.csv × bodies.csv）から型1を一括書き出し
   ad talk <name> [--draft]          対話・本人語り型（edit.json から。元音声を使い、撮影者の声は余白＋テロップ）
   ad live <name> [--draft]          本人語り型（live.json から。グリーンバック実写＋後撮り音声。基準の型2）
 
@@ -75,8 +77,9 @@ def brand() -> dict:
 
 class Project:
     def __init__(self, name: str):
-        self.name = name
-        self.dir = PROJECTS / name
+        # 絶対パスなら projects/ の外（batches/<campaign>/work/<ID> など）をそのまま使う
+        self.name = Path(name).name
+        self.dir = Path(name) if Path(name).is_absolute() else PROJECTS / name
         if not self.dir.exists():
             sys.exit(f"プロジェクトがありません: {self.dir}（ad new {name} で作成）")
         self.input = self.dir / "input"
@@ -917,7 +920,13 @@ def main() -> None:
     s.add_argument("--draft", action="store_true"); s.add_argument("--reuse-video", action="store_true")
     s = sp.add_parser("talk", help="対話・本人語り型（edit.json から。元音声＋撮影者の余白）"); s.add_argument("name")
     s.add_argument("--draft", action="store_true"); s.add_argument("--bg", default="all", help="背景のキー（all で全部）")
+    s = sp.add_parser("batch", help="台本DB（hooks.csv × bodies.csv）から一括書き出し")
+    s.add_argument("action", choices=["new", "check", "build"]); s.add_argument("campaign")
+    s.add_argument("--only", help="書き出す広告ID（カンマ区切り）"); s.add_argument("--draft", action="store_true")
     a = ap.parse_args()
+    if a.cmd == "batch":
+        import batch
+        return batch.cmd_batch(a)
     if a.cmd == "talk":
         import talk
         return talk.cmd_talk(a)

@@ -17,3 +17,16 @@ references/learn/*/*.webm
 references/learn/*/frames/
 inbox/learn.txt
 tools/.keyenv/
+
+# 一括書き出し：台本DB（batch.json・hooks.csv・bodies.csv）だけ残し、素材と書き出しはローカルのみ
+batches/*/work/
+batches/*/output/
+batches/*/broll/
+batches/*/narration/
+batches/*/*.mp3
+batches/*/*.wav
+batches/*/*.m4a
+
+# リールのひな形：見本・書き出しの動画とプレビューの一時ファイルはローカルのみ
+reel-kit/**/*.mp4
+reel-kit/**/.hyperframes/

@@ -1,0 +1,40 @@
+<!doctype html>
+<html lang="ja" data-composition-variables='[{"id":"artStyle","type":"enum","label":"絵柄","default":"toy","options":[{"value":"toy","label":"トイ風（丸み）"},{"value":"block","label":"角ばった3D"}]},{"id":"outline","type":"boolean","label":"輪郭線","default":true},{"id":"outlineWidth","type":"number","label":"輪郭線の太さ","default":1,"min":0,"max":2,"step":0.1,"unit":"倍"},{"id":"quality","type":"enum","label":"3Dの画質","default":"high","options":[{"value":"high","label":"高画質（2倍で描く）"},{"value":"standard","label":"標準（書き出しが速い）"}]},{"id":"hoodieColor","type":"color","label":"服の色","default":"#c98579"},{"id":"faceShape","type":"enum","label":"顔の形","default":"round","options":[{"value":"square","label":"四角（角丸）"},{"value":"round","label":"丸"}]},{"id":"hoodieStrings","type":"boolean","label":"パーカーのひも","default":true},{"id":"pantsColor","type":"color","label":"ズボンの色","default":"#4f5562"},{"id":"hairColor","type":"color","label":"髪の色","default":"#4a3326"},{"id":"skinColor","type":"color","label":"肌の色","default":"#f1c7a1"},{"id":"walkSpeed","type":"number","label":"歩く速さ","default":1,"min":0.6,"max":1.4,"step":0.05,"unit":"倍"},{"id":"cameraDistance","type":"number","label":"カメラの距離","default":1,"min":0.8,"max":1.4,"step":0.05,"unit":"倍"},{"id":"brightness","type":"number","label":"明るさ","default":1,"min":0.7,"max":1.4,"step":0.05,"unit":"倍"},{"id":"phoneGlow","type":"number","label":"スマホ画面の明るさ","default":0.4,"min":0,"max":1,"step":0.05},{"id":"accentColor","type":"color","label":"小見出しの色","default":"#ffd36a"}]'>
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=1080, height=1920" />
+    <script src="https://cdn.jsdelivr.net/npm/gsap@3.14.2/dist/gsap.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/three@0.149.0/build/three.min.js"></script>
+    <style>
+      * { margin: 0; padding: 0; box-sizing: border-box; }
+      html, body { margin: 0; width: 1080px; height: 1920px; overflow: hidden; background: #101a33; }
+      #root { width: 100%; height: 100%; }
+      #footage { position: absolute; left: 0; top: 0; width: 1080px; height: 1920px; object-fit: cover; }
+    </style>
+  </head>
+  <body>
+    <div id="root" data-composition-id="main" data-start="0" data-duration="15" data-width="1080" data-height="1920">
+      <div id="world" data-composition-id="world" data-composition-src="compositions/world.html"
+        data-start="0" data-duration="15" data-track-index="1" data-track-kind="graphics"
+        data-width="1080" data-height="1920" style="z-index:1"></div>
+      <div id="overlay" data-composition-id="overlay" data-composition-src="compositions/overlay.html"
+        data-start="0" data-duration="15" data-track-index="2" data-track-kind="graphics"
+        data-width="1080" data-height="1920" style="z-index:2"></div>
+      <audio id="sfx-out-0" src="assets/sfx/whoosh-short.mp3" data-start="1.35" data-duration="0.57" data-track-index="4" data-volume="0.5"></audio>
+      <audio id="sfx-land-0" src="assets/sfx/pop.mp3" data-start="1.80" data-duration="0.72" data-track-index="5" data-volume="0.35"></audio>
+      <audio id="sfx-out-1" src="assets/sfx/whoosh-short.mp3" data-start="3.75" data-duration="0.57" data-track-index="6" data-volume="0.5"></audio>
+      <audio id="sfx-land-1" src="assets/sfx/pop.mp3" data-start="4.20" data-duration="0.72" data-track-index="4" data-volume="0.35"></audio>
+      <audio id="sfx-out-2" src="assets/sfx/whoosh-short.mp3" data-start="6.15" data-duration="0.57" data-track-index="5" data-volume="0.5"></audio>
+      <audio id="sfx-land-2" src="assets/sfx/pop.mp3" data-start="6.60" data-duration="0.72" data-track-index="6" data-volume="0.35"></audio>
+      <audio id="sfx-out-3" src="assets/sfx/whoosh-short.mp3" data-start="8.55" data-duration="0.57" data-track-index="4" data-volume="0.5"></audio>
+      <audio id="sfx-land-3" src="assets/sfx/pop.mp3" data-start="9.00" data-duration="0.72" data-track-index="5" data-volume="0.35"></audio>
+      <audio id="sfx-end" src="assets/sfx/chime.mp3" data-start="11.20" data-duration="2.5" data-track-index="6" data-volume="0.35"></audio>
+    </div>
+    <script>
+      const vars = Object.assign({"artStyle":"toy","outline":true,"outlineWidth":1,"quality":"high","hoodieColor":"#c98579","faceShape":"round","hoodieStrings":true,"pantsColor":"#4f5562","hairColor":"#4a3326","skinColor":"#f1c7a1","walkSpeed":1,"cameraDistance":1,"brightness":1,"phoneGlow":0.4,"accentColor":"#ffd36a"}, (window.__hyperframes && window.__hyperframes.getVariables && window.__hyperframes.getVariables()) || {});
+      window.__REEL_VARS = vars;
+      if (vars.accentColor) document.documentElement.style.setProperty("--accent", vars.accentColor);
+      window.__timelines["main"] = gsap.timeline({ paused: true });
+    </script>
+  </body>
+</html>

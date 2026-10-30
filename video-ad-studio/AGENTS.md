@@ -3,6 +3,7 @@
 みらいや（買取店）の縦型動画広告（9:16・1080×1920）を AI で編集する作業場。
 **表現の基準は `kaitori-ad-style` スキル**、実作業は `ad` コマンド（`bin/ad`）で行う。
 **完成イメージの基準は `references/REFERENCE_STYLE.md`**（ユーザー指定。編集前に必ず読む）。
+**道具は `references/TOOLS_AUTO.md` に沿って、言われなくても自動で使い分ける**（DarkUGC・slop-check・asr_check・face_blur・HeyGen の音・CapCut の下書きなど。お金・権利・公開が絡むものだけ先に確認）。
 
 ## パイプライン
 ```
@@ -15,6 +16,22 @@ projects/<name>/input/ に素材 → ad all <name>
   render      レンダリング＋ -14 LUFS → output/<name>_<秒>s.mp4
   qa          仕様・フレーム(1秒毎)・音量・再文字起こし照合・表現チェック → output/qa_report.md
 ```
+- 数字・固有名詞の聞き直し: `python3 tools/asr_check.py <動画> [--script 台本.txt] [--out 結果.md]`
+  Whisper と Scribe の2種類で文字起こしして食い違いを拾う（★＝数字・カタカナ・英字）。台本を渡すと「2つとも同じように聞いた＝声の読み違い」も出す。
+  合成音声のナレーションや、金額・商品名が入る台本は書き出し前に必ず通す
+- 顔のぼかし（自動で追いかける）: `uv run tools/face_blur.py <動画> [--mode pixelate] [--pad 0.35]`
+  OpenCV 公式の顔検出モデル YuNet（tools/models/、MIT）。映り込んだ他人・同意のない顔に使う。イラストの顔や手を拾うことがあるので、書き出し後に必ずコマを目で見る
+
+### 量産（台本DB → 一括書き出し）
+```
+batches/<campaign>/  batch.json（打消し・NG表現・版・声）／hooks.csv（広告ごとの冒頭）／bodies.csv（コンセプトごとの本編）／broll/
+  /ad-batch-script <campaign>   訴求コンセプト×フックの台本を作る（承認待ち）
+  ad batch check <campaign>     Bロール・NG表現・1行の文字数を検査
+  ad batch build <campaign> [--only C01_H1,...]   1行ずつ ad story で書き出し → output/<ID>_<秒>s_v<版>.mp4 ＋確認用シート .png ＋ index.md
+```
+- 広告名＝ファイル名（例 `C03_H2_27s_v1`）で入稿し、成果はコンセプト（C）とフック（H）の単位で見る
+- 差分は「訴求コンセプト」で作る。色・BGMだけ違う版は Meta Andromeda で同じ広告とみなされやすい
+- ナレーションは仮の合成音声（Kyoko）。本番は `narration/<ID>/shot_01.wav …` を置くと差し替わる。BGMは batch.json の `bgm`
 
 ## ハードルール
 1. **カット案はユーザーの承認なしに実行しない**（`ad approve` はユーザーが OK と言ってから）。

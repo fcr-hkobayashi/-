@@ -384,6 +384,12 @@ def compose(p: ad.Project, segs: list[dict], total: float, base: Path, audio: Pa
     els, js, caps = [], [], []
     for s in segs:
         sty, ls, le = s.get("style", "normal"), s["at"], round(s["at"] + s["len"], 3)
+        cr11 = LOOK.get("look") == "cr11"
+        if cr11:  # 自然な会話劇（参考：退職スマイルCR11）：寄りの演出・白黒はなし。カメラの寄り／引きの切り替えだけ
+            js.append(f'tl.set("#base",{{scale:{s.get("cam", 1.0)}}},{ls:.3f});')
+            s = {k: v for k, v in s.items() if k != "punch"}
+            if sty == "mono":
+                sty = "normal"
         if "punch" in s:  # パワーワードの瞬間だけ顔に向かってグッと寄り、区間の終わりで戻す
             pt = s["parts"][min(s["punch"], len(s["parts"]) - 1)]["start"]
             js.append(f'tl.fromTo("#base",{{scale:1}},{{scale:1.2,duration:0.3,ease:"power2.out"}},{pt:.3f});')
@@ -398,7 +404,23 @@ def compose(p: ad.Project, segs: list[dict], total: float, base: Path, audio: Pa
             st, du = part["start"], max(0.2, part["end"] - part["start"])
             eid = f"s{s['i']}_{k}"
             txt = part["text"]
-            if cr12 and sty == "hook":  # 冒頭：CR12b のように大きな黄色の縦書きを右側に。0秒から出す
+            if cr11 and sty == "flow":  # 並べる語は、ピンクのチェック付きリストで1つずつ出して残す
+                n = len(s["parts"])
+                du = max(0.2, le - st)
+                els.append(f'<div id="{eid}" class="clip layer" data-start="{st:.3f}" data-duration="{du:.3f}" '
+                           f'data-track-index="2"><div class="chk" style="top:{860 - (n - 1) * 52 + k * 104}px">'
+                           f'<span class="ck">✓</span>{escape(plain(txt))}</div></div>')
+                js.append(f'tl.fromTo("#{eid} .chk",{{opacity:0,x:-30}},{{opacity:1,x:0,duration:0.2}},{st:.3f});')
+            elif cr11:  # 字幕：画面の真ん中に横いっぱいの半透明の帯、細めの白文字・大事な語だけピンクの太字
+                t1 = txt.replace("~", "").replace("/", "")
+                if s["i"] == 0 and k == 0 and LOOK.get("title"):
+                    t_end = LOOK.get("title_dur", 1.2)
+                    du, st = max(0.2, st + du - t_end), max(st, t_end)
+                fs = fit(t1, 52, W - 110)
+                els.append(f'<div id="{eid}" class="clip layer" data-start="{st:.3f}" data-duration="{du:.3f}" '
+                           f'data-track-index="2"><div class="band"><div class="bt" style="font-size:{fs}px">'
+                           f'{markup(t1)}</div></div></div>')
+            elif cr12 and sty == "hook":  # 冒頭：CR12b のように大きな黄色の縦書きを右側に。0秒から出す
                 cols = txt.replace("~", "/").split("/")
                 fs = int(min(124, 1250 / (max(len(plain(c)) for c in cols) + 0.5)))
                 if "~" in txt:  # 「前~後」：縦書きの読む順（右→左）に、前半を右・後半を左へ分けて置く（右を先に出す）
@@ -455,7 +477,7 @@ def compose(p: ad.Project, segs: list[dict], total: float, base: Path, audio: Pa
                               f'ease:"back.out(2)"}},{st:.3f});')
             caps.append({"start": st, "end": round(st + du, 3), "hook": sty == "hook",
                          "who": s["who"], "text": plain(txt.replace("/", "\n"))})
-        if s.get("disclaimer"):
+        if s.get("disclaimer") and not cr11:
             els.append(f'<div id="d{s["i"]}" class="clip layer" data-start="{ls:.3f}" data-duration="{le - ls:.3f}" '
                        f'data-track-index="5"><div class="disc">{escape(s["disclaimer"])}</div></div>')
         if sty == "cta":
@@ -486,6 +508,36 @@ def compose(p: ad.Project, segs: list[dict], total: float, base: Path, audio: Pa
                 "0 0 16px rgba(0,0,0,.6), 0 6px 14px rgba(0,0,0,.6) !important; } .big { transform: none; }"
                 if LOOK.get("look") == "cr12b" else "")
     CTA_BG = LOOK.get("cta_color", "#E8383D")
+    if LOOK.get("look") == "cr11":
+        if LOOK.get("title") and media_start < 0.01:  # 冒頭（最初のパートだけ）：ぼかした映像の上に、ピンクの太い題字（約1秒）
+            td = LOOK.get("title_dur", 1.2)
+            els.append(f'<div id="ttlc" class="clip layer" data-start="0" data-duration="{td:.3f}" data-track-index="6">'
+                       f'<div class="ttlcard">{markup(LOOK["title"])}</div></div>')
+            js.append('tl.fromTo("#ttlc .ttlcard",{scale:1.5,opacity:0,filter:"blur(10px)"},'
+                      '{scale:1,opacity:1,filter:"blur(0px)",duration:0.22,ease:"power2.out"},0);')
+            js.append(f'tl.fromTo("#base",{{filter:"blur(16px)"}},{{filter:"blur(0px)",duration:0.45}},{td - 0.4:.3f});')
+        if LOOK.get("notice"):  # 左上の小さな注意書き（全編）
+            els.append(f'<div id="ntc" class="clip layer" data-start="0" data-duration="{total:.3f}" data-track-index="7">'
+                       f'<div class="notice">{"<br>".join(escape(x) for x in LOOK["notice"].split("/"))}</div></div>')
+        CR12_CSS += """
+.band { position: absolute; left: 0; right: 0; top: 880px; background: rgba(62,62,62,.55); padding: 14px 20px 16px;
+  display: flex; justify-content: center; }
+.bt { color: #fff; font-weight: 500; letter-spacing: .08em; line-height: 1.25; text-align: center;
+  text-shadow: 0 1px 3px rgba(0,0,0,.35); }
+.bt .y, .bt .r, .bt .big { color: #FF5C98; font-weight: 900; font-size: 1.08em; transform: none;
+  text-shadow: 0 0 2px #fff, 0 0 3px #fff, 0 1px 4px rgba(0,0,0,.25); }
+.bt .g { color: #4BE07A; font-weight: 800; }
+.ttlcard { position: absolute; left: 50px; top: 760px; color: #F2386E; font-weight: 900; font-size: 150px;
+  line-height: 1.12; letter-spacing: -.02em;
+  text-shadow: 0 0 0 #5B0B25, 3px 3px 0 #5B0B25, -3px 3px 0 #5B0B25, 3px -3px 0 #5B0B25, -3px -3px 0 #5B0B25,
+    0 0 10px #fff, 0 0 14px #fff, 0 0 18px #fff; }
+.notice { position: absolute; left: 34px; top: 46px; color: #fff; font-size: 21px; font-weight: 500; line-height: 1.35;
+  text-shadow: 0 1px 3px rgba(0,0,0,.6); }
+.chk { position: absolute; left: 90px; color: #FF5C98; font-weight: 900; font-size: 66px; letter-spacing: .02em;
+  text-shadow: 0 0 3px #fff, 0 0 6px #fff, 0 2px 8px rgba(0,0,0,.25); display: flex; align-items: center; gap: 22px; }
+.chk .ck { display: inline-flex; width: 68px; height: 68px; border-radius: 50%; background: #FF5C98; color: #fff;
+  font-size: 48px; align-items: center; justify-content: center; text-shadow: none; box-shadow: 0 2px 8px rgba(0,0,0,.25); }
+"""
     html = f"""<!doctype html>
 <html lang="ja" data-resolution="{'landscape' if W > H else 'portrait'}">
 <head>
@@ -732,7 +784,7 @@ def render_one(a, p: ad.Project, spec: dict, key: str, bg: dict, tag: str = "") 
     caption_parts(segs, words)
     ad.save_json(work / "timeline.json", [{k: (str(v) if isinstance(v, Path) else v) for k, v in s.items()} for s in segs])
     LOOK.clear()
-    LOOK.update({k: spec[k] for k in ("look", "cta_color") if k in spec})
+    LOOK.update({k: spec[k] for k in ("look", "cta_color", "title", "title_dur", "notice") if k in spec})
     if spec.get("sfx"):  # テロップが出るたびの効果音を声のトラックに混ぜる（効果音ラボの素材）
         audio = add_sfx(segs, audio, work, spec["sfx"])
     compose(p, segs, total, base, audio)  # 全体版（プレビュー・テロップ一覧用）

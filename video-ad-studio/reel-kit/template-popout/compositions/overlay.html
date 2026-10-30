@@ -1,0 +1,24 @@
+<template>
+  <style>
+    #root { position: absolute; inset: 0; font-family: "Noto Sans JP", sans-serif; }
+    .it { position: absolute; left: 0; top: 0; width: 1080px; height: 1920px; }
+    .it img { position: absolute; left: 140px; top: 560px; width: 800px; height: 800px; object-fit: contain; }
+    #end { position: absolute; left: 0; top: 1030px; width: 1080px; text-align: center; color: #fff; }
+    #end .l { font-weight: 900; font-size: 92px; line-height: 1.22; -webkit-text-stroke: 14px rgba(20,16,12,0.9); paint-order: stroke fill; white-space: nowrap; }
+    #end .s { margin-top: 18px; font-size: 44px; font-weight: 700; color: var(--accent, #ffd36a); -webkit-text-stroke: 9px rgba(20,16,12,0.85); paint-order: stroke fill; }
+  </style>
+  <div id="root" data-composition-id="overlay" data-width="1080" data-height="1920">
+
+    <div id="end" class="clip" data-start="11.2" data-duration="3.80"><div class="l" id="end-l0">全部、</div><div class="l" id="end-l1">寝かしつけ後に回してる</div><div class="s" id="end-s">副業ママの持ち物</div></div>
+  </div>
+  <script>
+    (() => {
+      const tl = gsap.timeline({ paused: true });
+
+      tl.fromTo("#end-l0", { scale: 0.7, opacity: 0 }, { scale: 1, opacity: 1, duration: 0.3, ease: "back.out(2.4)" }, 11.20);
+      tl.fromTo("#end-l1", { scale: 0.7, opacity: 0 }, { scale: 1, opacity: 1, duration: 0.3, ease: "back.out(2.4)" }, 11.90);
+      tl.fromTo("#end-s", { opacity: 0, y: 20 }, { opacity: 1, y: 0, duration: 0.3 }, 12.60);
+      window.__timelines["overlay"] = tl;
+    })();
+  </script>
+</template>
