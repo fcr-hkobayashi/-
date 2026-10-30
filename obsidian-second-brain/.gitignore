@@ -25,3 +25,6 @@ Thumbs.db
 
 # Smart Connections のベクトルインデックス
 .smart-env
+
+# CW返信の下書き（応募者の名前・メッセージを含むためコミットしない）
+70_Claude/outputs/CW返信下書き/
